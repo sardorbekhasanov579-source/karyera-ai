@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uz" data-mode="std">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karyera AI — inklyuziv bandlik platformasi</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<button class="skip" id="blindOn">Ko‘zi ojizlar rejimini yoqish (Alt+B)</button>
+<a class="skip" href="#main" id="skip">Asosiy qismga o‘tish</a>
+
+<div class="util"><div class="wrap bar">
+ <span>Mustaqil platforma. Davlat organining rasmiy sayti emas.</span>
+ <div class="row" role="group" aria-label="Maxsus imkoniyatlar">
+  <button data-mode-btn="std" aria-pressed="true">Standart</button>
+  <button data-mode-btn="blind" aria-pressed="false">Ko‘zi ojizlar uchun</button>
+  <button data-mode-btn="deaf" aria-pressed="false">Kar va zaif eshituvchilar uchun</button>
+  <button data-size="-2" aria-label="Shriftni kichraytirish">A−</button><button data-size="2" aria-label="Shriftni kattalashtirish">A+</button>
+  <button id="readPage" data-silent>Sahifani o‘qish</button>
+  <button id="stop" data-silent>Ovozni to‘xtatish</button>
+ </div>
+</div></div>
+
+<header class="head"><div class="wrap bar">
+ <a class="brand" href="#home">
+  <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="8" class="l1"/><path d="M13 36V12h6v10l10-10h8L25 24l12 12h-8L19 26v10z" class="l2"/></svg>
+  <span><strong>Karyera AI</strong><small>Inklyuziv bandlik platformasi</small></span>
+ </a>
+ <div class="row" id="userbox"></div>
+</div></header>
+
+<nav class="nav" aria-label="Asosiy menyu"><div class="wrap" id="menu">
+ <a href="#home">Bosh sahifa</a><a href="#vacancies">Vakansiyalar</a><a href="#career">AI-karyera</a><a href="#interview">Suhbat mashqi</a>
+ <a href="#employers">Ish beruvchilarga</a><a href="#talk">Muloqot</a><a href="#news">Yangiliklar</a><a href="#help">Huquq va yordam</a><a href="#cabinet">Shaxsiy kabinet</a>
+</div></nav>
+
+<main class="wrap" id="main" tabindex="-1">
+<div id="notice" class="alert" role="alert" hidden></div>
+
+<section data-page="home">
+ <div class="hero">
+  <h1>Imkoniyatingizga mos ishni toping</h1>
+  <p>Nogironligi bo‘lgan bitiruvchilar va inklyuziv ish beruvchilar uchun yagona maydon.</p>
+  <form id="heroSearch" class="search" role="search"><input id="hq" aria-label="Vakansiya qidirish" placeholder="Lavozim, tashkilot yoki shahar"><button class="pri">Qidirish</button></form>
+ </div>
+ <div class="grid3 stats" id="stats"></div>
+ <h2>Xizmatlar</h2>
+ <div class="grid4">
+  <a class="svc" href="#career"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM9 12h8M9 16h8M9 8h4"/></svg><strong>Rezyume yaratish</strong><span>AI yordamida kasb tavsiyasi va tayyor CV</span></a>
+  <a class="svc" href="#vacancies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg><strong>Vakansiyalar</strong><span>Moderatsiyadan o‘tgan e’lonlarga ariza</span></a>
+  <a class="svc" href="#interview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/></svg><strong>Suhbat mashqi</strong><span>Savollarga javob bering, maslahat oling</span></a>
+  <a class="svc" href="#employers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h10v18M14 9h6v12M2 21h20M7 7h4M7 11h4M7 15h4"/></svg><strong>Ish beruvchilarga</strong><span>E’lon joylash va imtiyozlar hisobi</span></a>
+ </div>
+</section>
+
+<section data-page="vacancies" hidden>
+ <h1>Vakansiyalar</h1>
+ <form id="filters" class="panel fields">
+  <label>Qidiruv<input name="q"></label>
+  <label>Toifa<select name="cat" data-opts="cats" data-all="Barcha toifalar"></select></label>
+  <label>Yo‘nalish<select name="field" data-opts="fields" data-all="Barcha yo‘nalishlar"></select></label>
+  <label>Format<select name="fmt" data-opts="fmts" data-all="Barcha formatlar"></select></label>
+  <div id="filterAccess" class="full"></div>
+ </form>
+ <p id="vcount" role="status"></p><div id="vlist"></div>
+</section>
+
+<section data-page="career" hidden>
+ <h1>AI-karyera</h1>
+ <div class="split">
+  <form id="career" class="panel">
+   <label>Nogironlik toifasi<select name="cat" data-opts="cats"></select></label>
+   <label>Tamomlagan yo‘nalishingiz<select name="field" data-opts="fields"></select></label>
+   <label>Ish formati<select name="fmt" data-opts="fmts"></select></label>
+   <label>Shahar yoki tuman<input name="city" maxlength="80"></label>
+   <label>O‘quv muassasasi<input name="edu" maxlength="150"></label>
+   <label>Qiziqish va ko‘nikmalar<textarea name="skills" id="skills" maxlength="1500" placeholder="Masalan: matn terish, Excel, rus tili"></textarea></label>
+   <button type="button" data-mic="skills">Ovoz bilan kiritish</button>
+   <label class="check"><input type="checkbox" name="showCat">Rezyumeda toifamni ko‘rsatish</label>
+   <button class="pri">AI tahlil va rezyume yaratish</button>
+   <p class="muted">Kiritilgan ma’lumot tahlil uchun Google Gemini xizmatiga yuboriladi (server kaliti sozlangan bo‘lsa). Ism va aloqa ma’lumotingiz yuborilmaydi.</p>
+  </form>
+  <div id="careerOut"><div class="panel"><p>Shaklni to‘ldiring. Natija shu yerda chiqadi.</p></div></div>
+ </div>
+</section>
+
+<section data-page="interview" hidden>
+ <h1>Suhbat mashqi</h1>
+ <div class="panel">
+  <p id="qnum" class="muted"></p><div class="stage" id="qtext" aria-live="polite"></div>
+  <label>Javobingiz<textarea id="answer" maxlength="2000"></textarea></label>
+  <div class="row"><button data-mic="answer">Ovoz bilan javob berish</button><button id="qread" data-silent>Savolni o‘qish</button><button class="pri" id="qcheck">Javobni baholash</button><button id="qnext">Keyingi savol</button></div>
+  <div id="qfeed" role="status"></div>
+ </div>
+</section>
+
+<section data-page="employers" hidden>
+ <h1>Ish beruvchilarga</h1>
+ <div class="split">
+  <form id="calc" class="panel" novalidate>
+   <h2>Baholash va imtiyoz hisobi</h2>
+   <label>Vakansiya nomi<input name="title" maxlength="120" placeholder="Call-markaz operatori"></label>
+   <label>Xodimlar soni<input name="count" type="number" min="1" max="500" value="1"></label>
+   <label>Bir xodimga oylik maosh (so‘m)<input name="salary" type="number" min="0" value="3000000"></label>
+   <label>Tashkilot turi<select name="org"><option value="private">Nodavlat yuridik shaxs</option><option value="ip">Yakka tartibdagi tadbirkor</option><option value="state">Davlat yoki byudjet tashkiloti</option></select></label>
+   <label>Xodimlarning nogironlik guruhi<select name="group"><option value="12">I yoki II guruh</option><option value="3">III guruh</option></select></label>
+   <label>BHM (so‘m)<input name="bhm" type="number" value="440000"></label>
+   <label>Eng kam ish haqi (so‘m)<input name="mhekm" type="number" value="1360000"></label>
+   <button class="pri">Hisoblash</button>
+  </form>
+  <div><div id="calcOut"><div class="panel"><p>Natija shu yerda chiqadi.</p></div></div>
+   <div class="panel"><h2>E’lon joylash</h2><p>Ish beruvchi akkaunti bilan kiring va shaxsiy kabinetda e’lon qo‘shing. E’lon moderator tasdiqlagach chiqadi.</p><a class="btn" href="#cabinet">Kabinetga o‘tish</a></div></div>
+ </div>
+</section>
+
+<section data-page="talk" hidden>
+ <h1>To‘siqsiz muloqot</h1>
+ <div class="panel">
+  <div class="stage" id="stage" aria-live="polite">Matn shu yerda katta ko‘rinadi</div>
+  <button class="pri" data-mic="say" data-live>Suhbatdoshni tinglash (subtitr)</button>
+  <label>Javobingiz<textarea id="say" maxlength="1000"></textarea></label>
+  <div class="row"><button class="pri" id="showSay">Ekranda ko‘rsatish</button><button id="speakSay" data-silent>Ovoz chiqarib aytish</button></div>
+  <h2>Tayyor iboralar</h2><div class="row" id="phrases"></div>
+ </div>
+</section>
+
+<section data-page="news" hidden>
+ <h1>Yangiliklar</h1>
+ <div class="row"><button data-news="" aria-pressed="true">Bizga tegishli</button><button data-news="1" aria-pressed="false">Barcha yangiliklar</button></div>
+ <p id="ncount" role="status"></p><div id="nlist"></div><div id="nadmin"></div>
+</section>
+
+<section data-page="help" hidden>
+ <h1>Huquq va yordam</h1>
+ <h2>Huquqiy hujjatlar</h2><p class="muted">Qisqacha mazmun yordam uchun. Rasmiy matn manba havolasida.</p>
+ <div id="dlist"></div><div id="dadmin"></div>
+ <h2>Ko‘p so‘raladigan savollar</h2>
+ <details class="panel" open><summary>Ish beruvchiga qanday soliq imtiyozi bor?</summary><p>PF-85 (08.05.2025) bo‘yicha I va II guruh nogironligi bor xodimga eng kam ish haqidan kam bo‘lmagan maosh to‘laydigan nodavlat yuridik shaxs ijtimoiy soliqni 1% hisoblaydi. Yakka tartibdagi tadbirkor bu xodimlar uchun ijtimoiy soliq to‘lamaydi.</p><p><a href="https://lex.uz/ru/docs/7518498" target="_blank" rel="noopener">Hujjat matni (lex.uz)</a></p></details>
+ <details class="panel"><summary>Ish joyini moslashtirishga yordam bormi?</summary><p>Yangilik manbasiga ko‘ra har bir moslashtirilgan o‘rin uchun 40 BHM gacha subsidiya nazarda tutilgan. Shartlarini bandlik markazidan aniqlang.</p><p><a href="https://yuz.uz/uz/news/nogironligi-blgan-saxslar-ucun-is-zoiini-moslastirganlarga" target="_blank" rel="noopener">Manba (yuz.uz)</a></p></details>
+ <details class="panel"><summary>Shaxsiy ma’lumotlarim kimga ko‘rinadi?</summary><p>Ariza yuborganingizda ismingiz, emailingiz, xatingiz va rezyumeingiz faqat shu e’lon egasiga ko‘rinadi. Akkauntni kabinetdan o‘chirishingiz mumkin.</p></details>
+ <details class="panel"><summary>Ko‘rmasdan qanday ishlatiladi?</summary><p>Alt+B — ko‘zi ojizlar rejimi. Alt+V — ovozli buyruq. Alt+O — sahifani o‘qish. Escape — ovozni to‘xtatish. Tab bilan yurganda element nomi o‘qiladi. “Buyruqlar” deb aytsangiz, ro‘yxat eshittiriladi.</p></details>
+</section>
+
+<section data-page="cabinet" hidden><div id="cab"></div></section>
+</main>
+
+<footer class="foot"><div class="wrap grid3">
+ <div><strong>Karyera AI</strong><p>Inklyuziv bandlik platformasi.</p></div>
+ <div><strong>Bo‘limlar</strong><p><a href="#vacancies">Vakansiyalar</a><br><a href="#career">AI-karyera</a><br><a href="#help">Huquq va yordam</a></p></div>
+ <div><strong>Xizmatlar holati</strong><p id="health">Tekshirilmoqda…</p></div>
+</div></footer>
+<div class="voice">
+ <div id="voicePanel" class="panel" hidden>
+  <label class="check"><input type="checkbox" id="handsfree">Doimiy tinglash</label>
+  <p id="heard" aria-live="polite">Buyruq ayting. Masalan: “vakansiyalar”, “birinchi vakansiya”, “buyruqlar”.</p>
+  <form id="cmdForm" class="search"><input id="cmd" aria-label="Buyruqni yozish" placeholder="yoki buyruqni yozing"><button data-silent>Bajarish</button></form>
+  <button id="voiceClose" data-silent>Yopish</button>
+ </div>
+ <button id="voiceBtn" class="pri" data-silent>Ovozli boshqaruv (Alt+V)</button>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
