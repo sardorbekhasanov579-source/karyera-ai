@@ -1,4 +1,4 @@
-KARYERA AI — o'rnatish va ishga tushirish
+TENGIMKONAI — o'rnatish va ishga tushirish
 =========================================
 
 Kerak: Python 3.10 yoki yangiroq (python.org). Sayt uchun boshqa kutubxona kerak emas.

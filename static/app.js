@@ -124,7 +124,7 @@ function route(){
   if(mode!=='blind')stopVoice();$('#notice').hidden=true;
   $$('section[data-page]').forEach(s=>s.hidden=s.dataset.page!==page);
   $$('.nav a').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const title=$(`section[data-page="${page}"] h1`);document.title=(title&&page!=='cabinet'?title.textContent+' — ':'')+'Karyera AI';
+  const title=$(`section[data-page="${page}"] h1`);document.title=(title&&page!=='cabinet'?title.textContent+' — ':'')+'TengImkonAI';
   if(page==='vacancies')guard(null,vacancies);
   if(page==='cabinet')guard(null,cabinet);
   if(page==='news')guard(null,news);
