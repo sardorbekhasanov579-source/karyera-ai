@@ -169,7 +169,41 @@ async function loadWorkplaceIndex(){
 }
 
 /* ---------- AI-karyera ---------- */
-function photoData(file){return new Promise((ok,no)=>{if(!file)return ok('');if(!/^image\/(jpeg|png|webp)$/.test(file.type))return no(Error('JPG, PNG yoki WEBP surat tanlang'));if(file.size>5*1024*1024)return no(Error('Surat 5 MB dan kichik bo‘lsin'));const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const sc=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);no(Error('Suratni o‘qib bo‘lmadi'))};im.src=u})}
+async function photoData(file){
+ if(!file)return '';
+ if(file.size>5*1024*1024)throw Error('Surat 5 MB dan kichik bo‘lsin');
+ const ext=(file.name.match(/\.[^.]+$/)||[''])[0].toLowerCase();
+ const supported=/^image\/(jpeg|png|webp)$/i.test(file.type)||['.jpg','.jpeg','.png','.webp'].includes(ext);
+ if(!supported)throw Error('Surat JPG, PNG yoki WEBP formatida bo‘lsin. HEIC/HEIF faylini JPG formatiga aylantirib yuklang.');
+ let source=null,release=()=>{};
+ if(typeof createImageBitmap==='function'){
+  try{source=await createImageBitmap(file);release=()=>source.close?.()}catch{}
+ }
+ if(!source){
+  const url=URL.createObjectURL(file);
+  try{
+   source=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('decode'));im.src=url});
+   release=()=>URL.revokeObjectURL(url);
+  }catch{URL.revokeObjectURL(url);throw Error('Brauzer bu suratni o‘qiy olmadi. Uni JPG yoki PNG formatida qayta saqlab yuklang.')}
+ }
+ try{
+  const w=source.width||source.naturalWidth,h=source.height||source.naturalHeight;
+  if(!w||!h)throw Error('Surat o‘lchamini aniqlab bo‘lmadi');
+  let scale=Math.min(1,640/Math.max(w,h));
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)throw Error('Suratni qayta ishlash imkoni bo‘lmadi');
+  for(let attempt=0;attempt<7;attempt++){
+   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);
+   for(const quality of [.82,.74,.66,.58,.5]){
+    const data=canvas.toDataURL('image/jpeg',quality);
+    if(data.length<=440000)return data;
+   }
+   scale*=.82;
+  }
+  throw Error('Suratni kerakli hajmgacha kichraytirib bo‘lmadi. Boshqa yoki kichikroq surat tanlang.');
+ }finally{release()}
+}
 let cvPhoto='',currentCvData={},currentCvSummary='';
 const photoInput=$('#cvPhoto');if(photoInput)photoInput.onchange=async()=>{try{cvPhoto=await photoData(photoInput.files[0]);$('#cvPhotoPreview').src=cvPhoto;$('#cvPhotoPreview').hidden=!cvPhoto}catch(e){say(e.message);photoInput.value=''}};
 function makeCv(d,summary){const sec=(t,b)=>b?'<section><h2>'+t+'</h2>'+b+'</section>':'',line=(t,v)=>v?'<p><b>'+t+':</b> '+esc(v)+'</p>':'',bul=(v)=>v?'<ul>'+v.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';const labels={yes:'Diplom bor',no:'Diplom yo‘q',in_progress:'Hozir o‘qiyapman',none:'Tajriba yo‘q',lt1:'1 yildan kam','1_3':'1–3 yil','3_5':'3–5 yil','5_10':'5–10 yil','10plus':'10 yildan ortiq'},edu={secondary:'Umumiy o‘rta ta’lim',vocational:'Professional / o‘rta maxsus',bachelor:'Bakalavr',master:'Magistr',phd:'PhD / doktorantura',other:'Boshqa'},fields={it:'Kompyuter va IT',law:'Huquq',phil:'Filologiya / Matn terish',craft:'Hunarmandchilik',econ:'Iqtisodiyot / Buxgalteriya',other:'Boshqa'};return '<article class="cv-document"><header><div><small>PROFESSIONAL REZYUME</small><h1>'+esc(d.full_name||user?.name||'Ism Familiya')+'</h1><h3>'+esc(d.position||'Nomzod')+'</h3></div>'+(cvPhoto?'<img class="cv-doc-photo" src="'+cvPhoto+'" alt="Nomzod surati">':'')+'</header><p class="cv-contact">'+[d.email,d.phone,d.city].filter(Boolean).map(esc).join(' · ')+'</p>'+sec('KASBIY PROFIL','<p>'+esc(summary||'Kasbiy profil')+'</p>')+sec('TA’LIM',line('Ta’lim darajasi',edu[d.education_level]||'')+line('Diplom holati',labels[d.diploma_status])+line('Ta’lim muassasasi',d.edu)+line('Mutaxassislik',d.specialty)+line('Bitirgan yil',d.graduation_year))+sec('ISH TAJRIBASI',line('Tajriba',labels[d.experience_years])+line('Lavozim',d.experience_role)+line('Tashkilot',d.experience_company)+line('Vazifalar',d.experience_details))+sec('KO‘NIKMALAR',bul(d.skills))+sec('TILLAR',bul(d.languages))+sec('SERTIFIKATLAR',bul(d.certificates))+sec('PORTFOLIO',line('Havola',d.portfolio))+'<footer>Rezyume nomzod taqdim etgan ma’lumotlar asosida shakllantirildi.</footer></article>'}
@@ -288,7 +322,7 @@ async function cabinet(){
     '<details class="compact-details"><summary>CV surati (ixtiyoriy)</summary><label>Surat tanlash<input id="cabCvPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="cabCvPhotoPreview" class="cv-thumb" alt="CV surati" '+(cvPhoto?'src="'+cvPhoto+'"':'hidden')+'></details>'+
     '<label>Kasbiy profil<textarea name="cv" rows="3" maxlength="2000"></textarea></label><div class="row"><button class="pri">CVni saqlash</button><button type="button" id="cabCvPdf">PDF yuklab olish</button></div><details id="cvPreviewDetails" class="compact-details"><summary>CV ko‘rinishini ko‘rish</summary><div id="cvPreview"></div></details>';
    $('#cvForm').cv.value=user.cv||'';
-   $('#cabCvPhoto').onchange=async e=>{try{cvPhoto=await photoData(e.target.files[0]);$('#cabCvPhotoPreview').src=cvPhoto;$('#cabCvPhotoPreview').hidden=!cvPhoto}catch(err){say(err.message)}};
+   $('#cabCvPhoto').onchange=async e=>{try{cvPhoto=await photoData(e.target.files[0]);$('#cabCvPhotoPreview').src=cvPhoto;$('#cabCvPhotoPreview').hidden=!cvPhoto}catch(err){e.target.value='';say(err.message)}};
    const getData=()=>{const v={...currentCvData};$('#cvForm').querySelectorAll('[data-cvfield]').forEach(el=>v[el.dataset.cvfield]=el.value);v.full_name=user.name;v.email=user.email;return v};
    const draw=()=>{$('#cvPreview').innerHTML=makeCv(getData(),$('#cvForm').cv.value)};
     draw();$('#cvForm').cv.oninput=draw;$('#cvForm').querySelectorAll('[data-cvfield]').forEach(el=>{el.addEventListener('input',draw);el.addEventListener('change',draw)});
