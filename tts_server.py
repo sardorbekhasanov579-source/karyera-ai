@@ -24,7 +24,24 @@ def need(name):
 cosy = need("COSYVOICE_DIR")
 navoiy = need("NAVOIY_DIR")
 base = need("COSYVOICE_MODEL_DIR")
-reference = need("VOICE_REFERENCE")
+# Navoiy rasmiy demo namunalarida ishlatilgan CosyVoice reference prompt.
+# Agar VOICE_REFERENCE alohida berilmasa, shu upstream audio avtomatik tanlanadi.
+reference_value = os.environ.get("VOICE_REFERENCE", "").strip()
+if reference_value:
+    reference = Path(reference_value).expanduser().resolve()
+else:
+    candidates = [
+        cosy / "asset" / "zero_shot_prompt.wav",
+        cosy / "zero_shot_prompt.wav",
+    ]
+    reference = next((p.resolve() for p in candidates if p.is_file()), None)
+    if reference is None:
+        sys.exit(
+            "VOICE_REFERENCE ko'rsatilmagan va CosyVoice asset/zero_shot_prompt.wav topilmadi. "
+            "CosyVoice ichidagi rasmiy asset/zero_shot_prompt.wav faylini tekshiring."
+        )
+if not reference.is_file():
+    sys.exit(f"VOICE_REFERENCE audio fayli topilmadi: {reference}")
 checkpoint = navoiy / "emotion_600h_joint.pt"
 api_token = os.environ.get("TTS_API_KEY", "").strip()
 if not api_token:
@@ -52,7 +69,9 @@ if emotion_name not in presets:
     sys.exit(f"VOICE_EMOTION noma’lum. Mavjudlari: {', '.join(sorted(presets))}")
 instruction = presets[emotion_name]["instruct"].strip() + "<|endofprompt|>"
 
-print("Model yuklanmoqda…")
+print(f"Reference audio: {reference}", flush=True)
+print(f"Reference audio size: {reference.stat().st_size} bytes", flush=True)
+print("Model yuklanmoqda…", flush=True)
 model = CosyVoice2(str(base), load_jit=False, load_trt=False, fp16=True)
 state = torch.load(checkpoint, map_location="cpu", weights_only=True)
 
@@ -112,5 +131,5 @@ class H(BaseHTTPRequestHandler):
 
 
 port = int(os.environ.get("TTS_PORT", "8001"))
-print(f"Navoiy TTS tayyor: http://127.0.0.1:{port}")
-ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+print(f"Navoiy TTS tayyor: http://127.0.0.1:{port}", flush=True)
+ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
