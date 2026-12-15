@@ -43,6 +43,37 @@ class CandidateFeatureTests(unittest.TestCase):
         finally:
             conn.close()
 
+
+    def test_cv_profile_validation_and_photo_signature(self):
+        data = app.clean_cv_data({
+            "full_name": "Test Nomzod", "education_level": "bachelor",
+            "diploma_status": "yes", "experience_years": "1_3",
+            "graduation_year": "2024", "email": "test@example.com",
+            "portfolio": "https://example.com"
+        })
+        self.assertEqual(data["diploma_status"], "yes")
+        self.assertEqual(data["experience_years"], "1_3")
+        with self.assertRaises(app.Err):
+            app.clean_cv_data({"graduation_year": "20xx"})
+        with self.assertRaises(app.Err):
+            app.clean_cv_data({"diploma_status": "fake"})
+        jpeg = b"\\xff\\xd8" + b"test" + b"\\xff\\xd9"
+        import base64
+        photo = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
+        self.assertEqual(app.clean_cv_photo(photo), photo)
+        with self.assertRaises(app.Err):
+            app.clean_cv_photo("data:image/png;base64,AAAA")
+
+    def test_cv_data_and_photo_columns_migrate(self):
+        conn = app.db()
+        try:
+            users = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+            apps = {r[1] for r in conn.execute("PRAGMA table_info(applications)")}
+            self.assertTrue({"cv_data", "cv_photo", "share_photo"} <= users)
+            self.assertTrue({"cv_data", "cv_photo"} <= apps)
+        finally:
+            conn.close()
+
     def test_workplace_index_scores_only_verified_practices(self):
         answers = {key: False for key in app.INDEX_KEYS}
         answers["step_free"] = True
