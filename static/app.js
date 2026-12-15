@@ -259,7 +259,22 @@ async function cabinet(){
     <div class="panel"><h2>E’lon qilinganlar</h2>${d.published.map(v=>`<div class="item"><h3>${esc(v.title)}</h3><p>${esc(v.org)}${v.demo?' · namuna':''}</p><button class="danger" data-mod="${v.id}" data-to="rejected">E’londan olish</button></div>`).join('')||'<p>Bo‘sh.</p>'}</div>`;
   $('#cab').innerHTML=h;
   if(window.enhanceCandidateCabinet)window.enhanceCandidateCabinet();
-  if($('#cvForm')){$('#cvForm').cv.value=user.cv;$('#cvForm').onsubmit=e=>{e.preventDefault();guard(e.target.querySelector('.pri'),async()=>{await api('/api/cv','PUT',{cv:e.target.cv.value});say('Rezyume saqlandi')})}}
+  if($('#cvForm')){
+   const d=user.cv_data||{};currentCvData={...d,full_name:user.name,email:user.email};cvPhoto=user.cv_photo||'';
+   $('#cvForm').innerHTML='<h2>Mening rezyumem</h2><div class="cv-grid">'+Object.entries({phone:'Telefon',city:'Shahar / tuman',position:'Maqsadli lavozim',edu:'Ta’lim muassasasi',specialty:'Mutaxassislik',graduation_year:'Bitirgan yil',experience_role:'Lavozim',experience_company:'Tashkilot',experience_details:'Tajriba tafsilotlari',skills:'Ko‘nikmalar',languages:'Tillar',certificates:'Sertifikatlar',portfolio:'Portfolio'}).map(([k,v])=>'<label>'+v+'<input data-cvfield="'+k+'" value="'+esc(d[k]||'')+'"></label>').join('')+
+   '<label>Ta’lim darajasi<select data-cvfield="education_level"><option value="">Tanlang</option>'+options({secondary:'Umumiy o‘rta ta’lim',vocational:'Professional / o‘rta maxsus',bachelor:'Bakalavr',master:'Magistr',phd:'PhD / doktorantura',other:'Boshqa'},d.education_level)+'</select></label>'+
+   '<label>Diplom holati<select data-cvfield="diploma_status"><option value="">Tanlang</option>'+options({yes:'Diplom bor',in_progress:'Hozir o‘qiyapman',no:'Diplom yo‘q'},d.diploma_status)+'</select></label>'+
+   '<label>Ish tajribasi<select data-cvfield="experience_years"><option value="">Tanlang</option>'+options({'none':'Tajriba yo‘q',lt1:'1 yildan kam','1_3':'1–3 yil','3_5':'3–5 yil','5_10':'5–10 yil','10plus':'10 yildan ortiq'},d.experience_years)+'</select></label></div>'+
+   '<label>CV uchun surat<input id="cabCvPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="cabCvPhotoPreview" class="cv-thumb" alt="CV surati" '+(cvPhoto?'src="'+cvPhoto+'"':'hidden')+'>'+
+   '<label>Kasbiy profil<textarea name="cv" rows="5" maxlength="2000"></textarea></label><div id="cvPreview"></div><div class="row"><button class="pri">CVni saqlash</button><button type="button" id="cabCvPdf">PDF yuklab olish</button></div>';
+   $('#cvForm').cv.value=user.cv||'';
+   $('#cabCvPhoto').onchange=async e=>{try{cvPhoto=await photoData(e.target.files[0]);$('#cabCvPhotoPreview').src=cvPhoto;$('#cabCvPhotoPreview').hidden=!cvPhoto}catch(err){say(err.message)}};
+   const getData=()=>{const v={...currentCvData};$('#cvForm').querySelectorAll('[data-cvfield]').forEach(el=>v[el.dataset.cvfield]=el.value);v.full_name=user.name;v.email=user.email;return v};
+   const draw=()=>{$('#cvPreview').innerHTML=makeCv(getData(),$('#cvForm').cv.value)};
+   draw();$('#cvForm').cv.oninput=draw;
+   $('#cvForm').onsubmit=e=>{e.preventDefault();guard(e.target.querySelector('.pri'),async()=>{const data=getData();await api('/api/cv','PUT',{cv:e.target.cv.value,cv_data:data,cv_photo:cvPhoto});user.cv=e.target.cv.value;user.cv_data=data;user.cv_photo=cvPhoto;currentCvData=data;say('Professional CV saqlandi')})};
+   $('#cabCvPdf').onclick=()=>{draw();printCv()};
+  }
   const pf=$('#profile');if(pf){
     pf.onsubmit=e=>{e.preventDefault();const fd=new FormData(pf),v=Object.fromEntries(fd);v.access=fd.getAll('access');guard(pf.querySelector('.pri'),async()=>{await api('/api/profile','PUT',v);await cabinet();say('Profil saqlandi. Vakansiyalarda moslik foizi ko‘rinadi')})};
     if($('#clearProfile'))$('#clearProfile').onclick=e=>guard(e.target,async()=>{await api('/api/profile','PUT',{clear:true});await cabinet();say('Profil o‘chirildi')})}
