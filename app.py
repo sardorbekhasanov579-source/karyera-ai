@@ -1004,7 +1004,7 @@ def r_tts(h, c, u, d):
     return tts(text(d, "text", "Matn", 400))
 
 
-STATIC = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+STATIC = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/candidates.js": ("candidates.js", "text/javascript")}
 
 
 class Handler(BaseHTTPRequestHandler):
