@@ -84,6 +84,47 @@ INDEX_KEYS = {key for group in INDEX_CRITERIA.values() for key, _ in group}
 
 def index_score(answers):
     return 5 * sum(answers.get(key) is True for key in INDEX_KEYS)
+
+
+VALIDATION_OUTCOMES = {"ready": "Suhbatga taklif qilishga tayyor", "declined": "Taklif qilishga tayyor emas", "followup": "Qo‘shimcha ma’lumot kerak"}
+VALIDATION_REASONS = {
+    "no_position": "Hozir bo‘sh ish o‘rni yo‘q",
+    "skills": "Ko‘nikmalar mos kelmadi",
+    "cv": "CVni yaxshilash kerak",
+    "accessibility": "Moslashtirish imkoniyati yetarli emas",
+    "process": "Ichki jarayon yoki muddat",
+    "other": "Boshqa sabab",
+}
+
+
+def validation_summary(rows):
+    rows = [dict(r) for r in rows]
+    ready = sum(r["outcome"] == "ready" for r in rows)
+    declined = sum(r["outcome"] == "declined" for r in rows)
+    followup = sum(r["outcome"] == "followup" for r in rows)
+    cv_codes = {code for r in rows for code in str(r["cv_codes"]).split(",") if code in ("A", "B")}
+    reasons = {}
+    for r in rows:
+        if r["outcome"] == "declined" and r["reason"]:
+            reasons[r["reason"]] = reasons.get(r["reason"], 0) + 1
+    count = len(rows)
+    complete = 3 <= count <= 5 and cv_codes == {"A", "B"}
+    return {
+        "contacts": count, "ready": ready, "declined": declined, "followup": followup,
+        "cv_a_shown": "A" in cv_codes, "cv_b_shown": "B" in cv_codes,
+        "criteria_complete": complete, "confirmed": ready >= 2,
+        "decision": "confirmed" if ready >= 2 else ("not_confirmed" if complete else "incomplete"),
+        "reasons": reasons,
+    }
+
+
+def has_contact_details(value):
+    if "@" in value:
+        return True
+    digits = re.sub(r"\\D", "", value)
+    return len(digits) >= 9
+
+
 APP_STATUS = ("new", "review", "interview", "accepted", "rejected")
 
 SCHEMA = """
@@ -118,6 +159,11 @@ CREATE TABLE IF NOT EXISTS candidate_invites(
  CHECK(status IN('pending','accepted','declined')),
  created INTEGER NOT NULL, updated INTEGER NOT NULL,
  UNIQUE(employer,seeker,vacancy));
+CREATE TABLE IF NOT EXISTS validation_records(
+ id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE,
+ role TEXT NOT NULL CHECK(role IN('hr','employer')),
+ cv_codes TEXT NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN('ready','declined','followup')),
+ reason TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL);
 """
 
 
@@ -989,6 +1035,51 @@ def r_app_status(h, c, u, d, aid):
     n = c.execute("UPDATE applications SET status=? WHERE id=? AND vacancy IN(SELECT id FROM vacancies WHERE owner=?)", (s, aid, u["id"])).rowcount
     if not n:
         raise Err("Ariza topilmadi", 404)
+    return {"ok": True}
+
+
+@route("GET", "/api/validation-records", ("admin",))
+def r_validation_records(h, c, u, d):
+    rows = c.execute("""SELECT id,label,role,cv_codes,outcome,reason,note,created
+                        FROM validation_records ORDER BY id""").fetchall()
+    items = [dict(r) for r in rows]
+    summary = validation_summary(items)
+    return {"items": items, "summary": summary,
+            "outcome_labels": VALIDATION_OUTCOMES, "reason_labels": VALIDATION_REASONS}
+
+
+@route("POST", "/api/validation-records", ("admin",))
+def r_add_validation_record(h, c, u, d):
+    label = text(d, "label", "Anonim kod", 12)
+    if not re.fullmatch(r"(?:HR|IB)-\\d{2}", label):
+        raise Err("Anonim kod HR-01 yoki IB-01 ko‘rinishida bo‘lsin")
+    role = choice(d, "role", {"hr": "HR mutaxassisi", "employer": "Ish beruvchi"}, "Suhbatdosh turi")
+    codes = d.get("cv_codes", [])
+    if not isinstance(codes, list) or not codes or set(codes) - {"A", "B"}:
+        raise Err("Kamida bitta CV (A yoki B) ko‘rsatilganini belgilang")
+    codes = ",".join(code for code in ("A", "B") if code in set(codes))
+    outcome = choice(d, "outcome", VALIDATION_OUTCOMES, "Natija")
+    reason = d.get("reason", "")
+    if reason not in VALIDATION_REASONS and reason != "":
+        raise Err("Rad etish sababi noto‘g‘ri")
+    if outcome == "declined" and not reason:
+        raise Err("Rad etish sababini qayd eting")
+    note = text(d, "note", "Izoh", 400, False)
+    if has_contact_details(label + " " + note):
+        raise Err("Maxfiylik uchun telefon raqami va email kiritmang; HR-01 kabi anonim koddan foydalaning")
+    try:
+        c.execute("""INSERT INTO validation_records(label,role,cv_codes,outcome,reason,note,created)
+                     VALUES(?,?,?,?,?,?,?)""",
+                  (label, role, codes, outcome, reason, note, int(time.time())))
+    except DUPLICATE:
+        raise Err("Bu anonim kod avval ishlatilgan. Keyingi kodni tanlang.", 409)
+    return {"ok": True}
+
+
+@route("DELETE", r"/api/validation-records/(\\d{1,12})", ("admin",))
+def r_delete_validation_record(h, c, u, d, rid):
+    if not c.execute("DELETE FROM validation_records WHERE id=?", (rid,)).rowcount:
+        raise Err("Tekshiruv yozuvi topilmadi", 404)
     return {"ok": True}
 
 
