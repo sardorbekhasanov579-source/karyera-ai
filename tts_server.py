@@ -1,7 +1,7 @@
 """Navoiy TTS serveri. Navoiy o'rnatilgan Python muhitida ishga tushiriladi.
 Model bir marta yuklanadi. Mantiq aisha-org/navoiy-tts dagi inference.py asosida.
 """
-import io, json, os, sys, threading
+import hmac, io, json, os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -26,6 +26,9 @@ navoiy = need("NAVOIY_DIR")
 base = need("COSYVOICE_MODEL_DIR")
 reference = need("VOICE_REFERENCE")
 checkpoint = navoiy / "emotion_600h_joint.pt"
+api_token = os.environ.get("TTS_API_KEY", "").strip()
+if not api_token:
+    sys.exit("config.env faylida TTS_API_KEY maxfiy tokenini sozlang.")
 if not checkpoint.exists():
     sys.exit(f"Model fayli topilmadi: {checkpoint}")
 
@@ -95,6 +98,9 @@ class H(BaseHTTPRequestHandler):
         try:
             if self.path != "/synthesize" or not self.headers.get("Content-Type", "").startswith("application/json"):
                 return self.reply(404, b"{}")
+            supplied = self.headers.get("Authorization", "")
+            if not hmac.compare_digest(supplied, f"Bearer {api_token}"):
+                return self.reply(401, b'{"error":"unauthorized"}')
             data = json.loads(self.rfile.read(min(int(self.headers["Content-Length"]), 8000)))
             text = str(data["text"]).strip()[:400]
             if not text:
