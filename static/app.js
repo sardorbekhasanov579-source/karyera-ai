@@ -126,6 +126,8 @@ function route(){
   $$('.nav a').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const title=$(`section[data-page="${page}"] h1`);document.title=(title&&page!=='cabinet'?title.textContent+' — ':'')+'TengImkonAI';
   if(page==='vacancies')guard(null,vacancies);
+  if(page==='candidates')guard(null,loadCandidateDirectory);
+  if(page==='employers')guard(null,loadWorkplaceIndex);
   if(page==='cabinet')guard(null,cabinet);
   if(page==='news')guard(null,news);
   if(page==='help')guard(null,docs);
@@ -157,6 +159,13 @@ $('#vlist').onclick=e=>{const b=e.target.closest('[data-apply],[data-save]');if(
     if(apply){await api(`/api/vacancies/${apply}/apply`,'POST',{note:$('#note'+apply).value});say('Arizangiz yuborildi')}
     else{const r=await api(`/api/vacancies/${save}/save`,'POST',{});say(r.saved?'Saqlandi':'Saqlanganlardan olib tashlandi')}
     await vacancies()})};
+
+/* ---------- Inklyuziv ish joyi indeksi ---------- */
+async function loadWorkplaceIndex(){
+ const box=$('#workplaceIndexList');if(!box)return;
+ try{const d=await api('/api/workplace-indexes');box.innerHTML=(d.items||[]).map(x=>'<article class="item"><h3>'+esc(x.org)+'</h3><p><strong>'+Number(x.score)+'/100</strong> · '+Number(x.answered)+'/20 mezon bo‘yicha ijobiy javob</p><progress max="100" value="'+Number(x.score)+'"></progress><span class="tag ok">Moderator tekshirgan</span></article>').join('')||'<p>Hozircha moderator tasdiqlagan indeks mavjud emas.</p>'}
+ catch(e){box.textContent='Indeks ma’lumotini yuklab bo‘lmadi: '+e.message}
+}
 
 /* ---------- AI-karyera ---------- */
 $('#career').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),d=Object.fromEntries(f);d.showCat=f.has('showCat');
@@ -239,7 +248,7 @@ async function cabinet(){
   const d=cabData=await api('/api/cabinet');editing=null;let h=`<h1>Shaxsiy kabinet</h1>`;
   const p=user.profile||{};
   if(user.role==='seeker')h+=`<form class="panel" id="profile"><h2>Moslik profili</h2><p class="muted">To‘ldirsangiz, vakansiyalarda moslik foizi chiqadi. Bu ma’lumot ish beruvchiga ko‘rsatilmaydi, istalgan payt o‘chirishingiz mumkin.</p>
-    <div class="fields"><label>Toifa<select name="cat">${options(LABELS.cats,p.cat)}</select></label><label>Yo‘nalish<select name="field">${options(LABELS.fields,p.field)}</select></label><label>Ish formati<select name="fmt">${options(LABELS.fmts,p.fmt)}</select></label></div>
+    <div class="fields"><label>Moslashtirish ehtiyoji (ixtiyoriy)<select name="cat"><option value="">Ko‘rsatmaslik</option>${options(LABELS.cats,p.cat)}</select></label><label>Yo‘nalish<select name="field">${options(LABELS.fields,p.field)}</select></label><label>Ish formati<select name="fmt">${options(LABELS.fmts,p.fmt)}</select></label></div>
     <label>Ko‘nikmalar<textarea name="skills" maxlength="800">${esc(p.skills||'')}</textarea></label>${accessBoxes('Sizga kerakli qulayliklar',p.access||[])}
     <div class="row"><button class="pri">Profilni saqlash</button>${user.profile?'<button type="button" id="clearProfile" class="danger">Profilni o‘chirish</button>':''}</div></form><div class="panel"><h2>Mening arizalarim</h2>${d.applications.map(a=>`<div class="item"><h3>${esc(a.title)}</h3><p>${esc(a.org)} · ${date(a.created)}</p><span class="tag">${STATUS[a.status]}</span> <button data-withdraw="${a.id}">Bekor qilish</button></div>`).join('')||'<p>Hozircha ariza yo‘q.</p>'}</div>
     <div class="panel"><h2>Saqlangan vakansiyalar</h2>${d.saved.map(v=>`<div class="item"><h3>${esc(v.title)}</h3><p>${esc(v.org)} · ${esc(v.salary)}</p><button data-unsave="${v.id}">Olib tashlash</button></div>`).join('')||'<p>Bo‘sh.</p>'}</div>
@@ -249,6 +258,7 @@ async function cabinet(){
   else h+=`<div class="panel"><h2>Moderatsiya navbati (${d.pending.length})</h2>${d.pending.map(v=>`<div class="item"><h3>${esc(v.title)}</h3><p>${esc(v.org)} · ${esc(v.email)}</p><p>${tags(v)}${accessTags(v)}</p><p>${esc(v.descr)}</p><p>Toifalar: ${[...v.cats].map(c=>LABELS.cats[c]).join('; ')}</p><div class="row"><button class="pri" data-mod="${v.id}" data-to="approved">Tasdiqlash</button><button class="danger" data-mod="${v.id}" data-to="rejected">Rad etish</button></div></div>`).join('')||'<p>Navbat bo‘sh.</p>'}</div>
     <div class="panel"><h2>E’lon qilinganlar</h2>${d.published.map(v=>`<div class="item"><h3>${esc(v.title)}</h3><p>${esc(v.org)}${v.demo?' · namuna':''}</p><button class="danger" data-mod="${v.id}" data-to="rejected">E’londan olish</button></div>`).join('')||'<p>Bo‘sh.</p>'}</div>`;
   $('#cab').innerHTML=h;
+  if(window.enhanceCandidateCabinet)window.enhanceCandidateCabinet();
   if($('#cvForm')){$('#cvForm').cv.value=user.cv;$('#cvForm').onsubmit=e=>{e.preventDefault();guard(e.target.querySelector('.pri'),async()=>{await api('/api/cv','PUT',{cv:e.target.cv.value});say('Rezyume saqlandi')})}}
   const pf=$('#profile');if(pf){
     pf.onsubmit=e=>{e.preventDefault();const fd=new FormData(pf),v=Object.fromEntries(fd);v.access=fd.getAll('access');guard(pf.querySelector('.pri'),async()=>{await api('/api/profile','PUT',v);await cabinet();say('Profil saqlandi. Vakansiyalarda moslik foizi ko‘rinadi')})};
@@ -273,7 +283,7 @@ $('#cab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 /* ---------- Ovozli boshqaruv ---------- */
 const plain=s=>s.toLowerCase().replace(/[‘’ʻʼ'`.,!?]/g,'').trim();
-const PAGES=[['bosh sahifa','home'],['yangilik','news'],['vakansiya','vacancies'],['ish elon','vacancies'],['karyera','career'],['rezyume','career'],['suhbat mashq','interview'],['ish beruvchi','employers'],['muloqot','talk'],['yordam bolimi','help'],['huquq','help'],['kabinet','cabinet'],['kirish','cabinet']];
+const PAGES=[['bosh sahifa','home'],['yangilik','news'],['vakansiya','vacancies'],['ish elon','vacancies'],['nomzod','candidates'],['karyera','career'],['rezyume','career'],['suhbat mashq','interview'],['ish beruvchi','employers'],['muloqot','talk'],['yordam bolimi','help'],['huquq','help'],['kabinet','cabinet'],['kirish','cabinet']];
 const ORD=['birinchi','ikkinchi','uchinchi','tortinchi','beshinchi','oltinchi','yettinchi','sakkizinchi','toqqizinchi','oninchi'];
 const HELP='Buyruqlar: royxatdan otish, kirish, chiqish, yangiliklar, huquqlar, vakansiyalar, kabinet, rezyume, bosh sahifa, yordam bo‘limi. Qidir va so‘z. Birinchi vakansiya, keyingisi, oldingisi. O‘qib ber. Saqla. Ariza yubor, keyin tasdiqlayman. To‘xtat.';
 let pos=-1,pendingApply=null,cmdRec=null;
