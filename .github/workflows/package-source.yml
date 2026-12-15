@@ -1,0 +1,24 @@
+name: package-source
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  package-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build project ZIP
+        run: |
+          zip -r TengImkonAI_project.zip . \
+            -x ".git/*" ".venv/*" "venv/*" "node_modules/*" \
+               "__pycache__/*" "*/__pycache__/*" "*.pyc" \
+               ".env" "*/.env" "*.db" "*.sqlite" "*.sqlite3" \
+               "TengImkonAI_project.zip"
+      - name: Upload project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: TengImkonAI-project-source
+          path: TengImkonAI_project.zip
+          if-no-files-found: error
+          retention-days: 7
