@@ -57,7 +57,7 @@ class CandidateFeatureTests(unittest.TestCase):
             app.clean_cv_data({"graduation_year": "20xx"})
         with self.assertRaises(app.Err):
             app.clean_cv_data({"diploma_status": "fake"})
-        jpeg = b"\\xff\\xd8" + b"test" + b"\\xff\\xd9"
+        jpeg = bytes([0xff, 0xd8]) + b"test" + bytes([0xff, 0xd9])
         import base64
         photo = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
         self.assertEqual(app.clean_cv_photo(photo), photo)
