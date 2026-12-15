@@ -169,24 +169,23 @@ async function loadWorkplaceIndex(){
 }
 
 /* ---------- AI-karyera ---------- */
+function photoData(file){return new Promise((ok,no)=>{if(!file)return ok('');if(!/^image\/(jpeg|png|webp)$/.test(file.type))return no(Error('JPG, PNG yoki WEBP surat tanlang'));if(file.size>5*1024*1024)return no(Error('Surat 5 MB dan kichik bo‘lsin'));const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const sc=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);no(Error('Suratni o‘qib bo‘lmadi'))};im.src=u})}
+let cvPhoto='',currentCvData={},currentCvSummary='';
+const photoInput=$('#cvPhoto');if(photoInput)photoInput.onchange=async()=>{try{cvPhoto=await photoData(photoInput.files[0]);$('#cvPhotoPreview').src=cvPhoto;$('#cvPhotoPreview').hidden=!cvPhoto}catch(e){say(e.message);photoInput.value=''}};
+function makeCv(d,summary){const sec=(t,b)=>b?'<section><h2>'+t+'</h2>'+b+'</section>':'',line=(t,v)=>v?'<p><b>'+t+':</b> '+esc(v)+'</p>':'',bul=(v)=>v?'<ul>'+v.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';const labels={yes:'Diplom bor',no:'Diplom yo‘q',in_progress:'Hozir o‘qiyapman',none:'Tajriba yo‘q',lt1:'1 yildan kam','1_3':'1–3 yil','3_5':'3–5 yil','5_10':'5–10 yil','10plus':'10 yildan ortiq'};return '<article class="cv-document"><header><div><small>PROFESSIONAL REZYUME</small><h1>'+esc(d.full_name||user?.name||'Ism Familiya')+'</h1><h3>'+esc(d.position||'Nomzod')+'</h3></div>'+(cvPhoto?'<img class="cv-doc-photo" src="'+cvPhoto+'" alt="Nomzod surati">':'')+'</header><p class="cv-contact">'+[d.email,d.phone,d.city].filter(Boolean).map(esc).join(' · ')+'</p>'+sec('KASBIY PROFIL','<p>'+esc(summary||'Kasbiy profil')+'</p>')+sec('TA’LIM',line('Ta’lim darajasi',d.education_level)+line('Diplom holati',labels[d.diploma_status])+line('Ta’lim muassasasi',d.edu)+line('Mutaxassislik',d.specialty)+line('Bitirgan yil',d.graduation_year))+sec('ISH TAJRIBASI',line('Tajriba',labels[d.experience_years])+line('Lavozim',d.experience_role)+line('Tashkilot',d.experience_company)+line('Vazifalar',d.experience_details))+sec('KO‘NIKMALAR',bul(d.skills))+sec('TILLAR',bul(d.languages))+sec('SERTIFIKATLAR',bul(d.certificates))+sec('PORTFOLIO',line('Havola',d.portfolio))+'<footer>Rezyume nomzod taqdim etgan ma’lumotlar asosida shakllantirildi.</footer></article>'}
+function printCv(){if(!$('#cvPreview')?.innerHTML)return say('Avval CV yarating');document.body.classList.add('printcv');window.print()}
 $('#career').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),d=Object.fromEntries(f);d.showCat=f.has('showCat');
-  guard(e.target.querySelector('.pri'),async()=>{
-    toast('Tahlil qilinmoqda…');const r=await api('/api/ai/career','POST',d);
-    const cv=user?r.cv.replace(/\[Ism Familiya\]/gi,()=>user.name).replace(/\[Aloqa\]/gi,()=>user.email):r.cv;
-    $('#careerOut').innerHTML=`<div class="panel"><span class="tag">${esc(r.source)}</span><h2>1. Mos kasblar</h2>${r.careers.map((c,i)=>`<div class="item"><h3>${i+1}. ${esc(c.title)}</h3><p>${esc(c.why)}</p></div>`).join('')}
-      <h2>Platformadagi mos vakansiyalar</h2>${r.matches.length?r.matches.map(m=>`<div class="item"><h3>${esc(m.title)}</h3><p><strong>Moslik: ${Number(m.score)}%</strong></p><p>${esc(m.org)} · ${esc(m.salary)}</p><p>${esc(m.why)}</p></div>`).join('')+'<a class="btn" href="#vacancies">Vakansiyalarga o‘tish</a>':'<p>Hozircha mos e’lon yo‘q.</p>'}</div>
-     <div class="panel"><h2>2. Rezyume</h2><label>Matnni tahrirlang, qavs ichini to‘ldiring<textarea id="cvEdit" rows="18" maxlength="8000"></textarea></label><pre id="cvText" hidden></pre>
-      <div class="row"><button class="pri" id="cvSave">Kabinetga saqlash</button><button id="cvCopy">Nusxalash</button><button id="cvPrint">Chop etish / PDF</button><button id="cvRead" data-silent>Ovozli o‘qish</button></div></div>
-     <div class="panel"><h2>3. Yordamchi texnologiyalar</h2><ul>${r.tools.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
-    const area=$('#cvEdit');area.value=cv;
-    $('#cvSave').onclick=ev=>guard(ev.target,async()=>{if(user?.role!=='seeker')throw new Error('Saqlash uchun ish izlovchi sifatida kiring');await api('/api/cv','PUT',{cv:area.value});user.cv=area.value;say('Rezyume saqlandi')});
-    $('#cvCopy').onclick=ev=>guard(ev.target,async()=>{await navigator.clipboard.writeText(area.value);say('Rezyume nusxalandi')});
-    $('#cvPrint').onclick=()=>{$('#cvText').textContent=area.value;$('#cvText').hidden=false;document.body.classList.add('printcv');print()};
-    $('#cvRead').onclick=()=>speak(area.value);
-    say('Natija tayyor. '+r.careers.map(c=>c.title).join(', '));
-  })};
-addEventListener('afterprint',()=>{document.body.classList.remove('printcv');if($('#cvText'))$('#cvText').hidden=true});
-
+ guard(e.target.querySelector('.pri'),async()=>{
+  toast('Tahlil qilinmoqda…');const r=await api('/api/ai/career','POST',d);
+  currentCvData={...d,full_name:user?.name||d.full_name||'',email:user?.email||d.email||''};currentCvSummary=r.cv;
+  $('#careerOut').innerHTML='<div class="panel"><span class="tag">'+esc(r.source)+'</span><h2>1. Mos kasblar</h2>'+r.careers.map((c,i)=>'<div class="item"><h3>'+(i+1)+'. '+esc(c.title)+'</h3><p>'+esc(c.why)+'</p></div>').join('')+'<h2>Platformadagi mos vakansiyalar</h2>'+(r.matches.length?r.matches.map(m=>'<div class="item"><h3>'+esc(m.title)+'</h3><p><b>Moslik: '+Number(m.score)+'%</b></p><p>'+esc(m.org)+' · '+esc(m.salary)+'</p><p>'+esc(m.why)+'</p></div>').join('')+'<a class="btn" href="#vacancies">Vakansiyalarga o‘tish</a>':'<p>Hozircha mos e’lon yo‘q.</p>')+'</div><div class="panel"><h2>2. Professional CV</h2><div id="cvPreview"></div><label>Kasbiy profil<textarea id="cvSummary" rows="4" maxlength="2000"></textarea></label><div class="row"><button class="pri" id="cvSave">Kabinetga saqlash</button><button id="cvPrint">PDF yuklab olish</button><button id="cvRead" data-silent>Ovozli o‘qish</button></div></div><div class="panel"><h2>3. Yordamchi texnologiyalar</h2><ul>'+r.tools.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
+  $('#cvSummary').value=r.cv;$('#cvPreview').innerHTML=makeCv(currentCvData,r.cv);
+  $('#cvSummary').oninput=()=>{$('#cvPreview').innerHTML=makeCv(currentCvData,$('#cvSummary').value)};
+  $('#cvSave').onclick=ev=>guard(ev.target,async()=>{if(user?.role!=='seeker')throw Error('Saqlash uchun ish izlovchi sifatida kiring');const data={...currentCvData,full_name:user.name,email:user.email};await api('/api/cv','PUT',{cv:$('#cvSummary').value,cv_data:data,cv_photo:cvPhoto});user.cv=$('#cvSummary').value;user.cv_data=data;user.cv_photo=cvPhoto;say('CV kabinetga saqlandi')});
+  $('#cvPrint').onclick=printCv;$('#cvRead').onclick=()=>speak($('#cvPreview').innerText);
+  say('Natija tayyor. '+r.careers.map(c=>c.title).join(', '));
+ })};
+addEventListener('afterprint',()=>document.body.classList.remove('printcv'));
 /* ---------- Suhbat ---------- */
 const QS=['O‘zingiz haqingizda qisqacha gapirib bering.','Nega aynan shu ishda ishlamoqchisiz?','Eng kuchli ko‘nikmangizga misol keltiring.','Qiyin vazifaga duch kelganda nima qilasiz?','Samarali ishlashingiz uchun qanday sharoit kerak?'];
 let qi=0;
