@@ -992,6 +992,23 @@ def r_app_status(h, c, u, d, aid):
     return {"ok": True}
 
 
+@route("GET", "/api/workplace-indexes")
+def r_workplace_indexes(h, c, u, d):
+    rows = c.execute("""SELECT u.org,ea.score,ea.answers,ea.notes,ea.updated
+                        FROM employer_accessibility ea JOIN users u ON u.id=ea.employer
+                        WHERE ea.verified=1 AND u.verified=1 ORDER BY ea.score DESC,ea.updated DESC LIMIT 100""").fetchall()
+    items = []
+    for row in rows:
+        try:
+            answers = json.loads(row["answers"] or "{}")
+        except ValueError:
+            answers = {}
+        items.append({"org": row["org"], "score": row["score"],
+                      "answered": sum(answers.get(key) is True for key in INDEX_KEYS),
+                      "total": len(INDEX_KEYS), "notes": row["notes"]})
+    return {"items": items}
+
+
 @route("GET", "/api/candidates", ("employer",))
 def r_candidates(h, c, u, d):
     if not u["verified"]:
