@@ -1248,7 +1248,7 @@ def r_candidates(h, c, u, d):
         profile = load_profile(row) or {}
         cv_data = decode_cv_data(row["cv_data"])
         public_data = {key: cv_data.get(key, "") for key in (
-            "position", "education_level", "edu", "specialty", "graduation_year",
+            "position", "city", "education_level", "edu", "specialty", "graduation_year",
             "diploma_status", "experience_years", "experience_role",
             "experience_company", "experience_details", "skills", "languages",
             "certificates", "portfolio")}
@@ -1262,7 +1262,12 @@ def r_candidates(h, c, u, d):
         if row["share_needs"]:
             item["category"] = CATS.get(profile.get("cat"), "")
             item["access"] = [ACCESS[k] for k in profile.get("access", []) if k in ACCESS]
-        haystack = re.sub(r"[‘’ʻʼ']", "", " ".join((item["name"], item["field"], item["skills"])).casefold())
+        searchable = [item["name"], item["field"], item["fmt"], item["skills"]]
+        searchable.extend(str(public_data.get(key, "")) for key in (
+            "position", "city", "education_level", "edu", "specialty",
+            "experience_role", "experience_company", "experience_details",
+            "languages", "certificates"))
+        haystack = re.sub(r"[‘’ʻʼ']", "", " ".join(searchable).casefold())
         if not query or query in haystack:
             items.append(item)
     return {"items": items[:100], "total": len(items)}

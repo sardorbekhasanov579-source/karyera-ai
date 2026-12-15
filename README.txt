@@ -24,7 +24,7 @@ Parolni tiklash:
 
 Ishlash tartibi
   Ish beruvchi ro'yxatdan o'tadi -> e'lon qo'shadi -> moderator tasdiqlaydi
-  -> ish izlovchi rezyume saqlaydi va ariza yuboradi -> ish beruvchi holatini o'zgartiradi.
+  -> ish izlovchi AI yordamida CV yaratadi va saqlaydi; alohida rozilik bersa nomzodlar katalogiga chiqadi va ariza yuboradi -> ish beruvchi holatini o'zgartiradi.
 
 Navoiy boshqacha o'rnatilgan bo'lsa (masalan WSL yoki OpenAI-uslubidagi server):
   TTS_URL ga o'sha server manzilini, TTS_API=openai ni yozing va TTS_PYTHON ni bo'sh qoldiring.

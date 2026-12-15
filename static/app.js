@@ -180,10 +180,27 @@ $('#career').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),d=Ob
   currentCvData={...d,full_name:user?.name||d.full_name||'',email:user?.email||d.email||''};currentCvSummary=r.cv;
    const moreCareers=r.careers.slice(1).map((c,i)=>'<div class="item"><h3>'+esc(c.title)+'</h3><p>'+esc(c.why)+'</p></div>').join('');
    const vacancyCards=r.matches.length?r.matches.map(m=>'<div class="item"><h3>'+esc(m.title)+'</h3><p><b>Moslik: '+Number(m.score)+'%</b> · '+esc(m.org)+'</p><p>'+esc(m.why)+'</p></div>').join(''):'<p>Hozircha mos e’lon yo‘q.</p>';
-   $('#careerOut').innerHTML='<div class="panel"><span class="tag">'+esc(r.source)+'</span><h2>Sizga mos kasb</h2><div class="item"><h3>'+esc(r.careers[0].title)+'</h3><p>'+esc(r.careers[0].why)+'</p></div>'+(moreCareers?'<details class="compact-details"><summary>Yana mos kasblar ('+r.careers.length-1+')</summary>'+moreCareers+'</details>':'')+'<details class="compact-details"><summary>Mos vakansiyalar ('+r.matches.length+')</summary>'+vacancyCards+'<a class="btn" href="#vacancies">Barcha vakansiyalar</a></details></div><div class="panel"><h2>Professional CV</h2><div class="row"><button class="pri" id="cvSave">CVni saqlash</button><button id="cvPrint">PDF yuklab olish</button><button id="cvRead" data-silent>Ovozli o‘qish</button></div><details id="cvPreviewDetails" class="compact-details"><summary>CV ko‘rinishini ko‘rish</summary><div id="cvPreview"></div></details><details class="compact-details"><summary>Kasbiy profilni tahrirlash</summary><label>Kasbiy profil<textarea id="cvSummary" rows="3" maxlength="2000"></textarea></label></details></div><details class="panel compact-details"><summary>Yordamchi texnologiyalar</summary><ul>'+r.tools.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
+   $('#careerOut').innerHTML='<div class="panel"><span class="tag">'+esc(r.source)+'</span><h2>Sizga mos kasb</h2><div class="item"><h3>'+esc(r.careers[0].title)+'</h3><p>'+esc(r.careers[0].why)+'</p></div>'+(moreCareers?'<details class="compact-details"><summary>Yana mos kasblar ('+r.careers.length-1+')</summary>'+moreCareers+'</details>':'')+'<details class="compact-details"><summary>Mos vakansiyalar ('+r.matches.length+')</summary>'+vacancyCards+'<a class="btn" href="#vacancies">Barcha vakansiyalar</a></details></div><div class="panel"><h2>Professional CV</h2><div class="row"><button class="pri" id="cvSave">CVni saqlash</button><button id="cvPrint">PDF yuklab olish</button><button id="cvRead" data-silent>Ovozli o‘qish</button></div><label class="check"><input id="cvPublish" type="checkbox"> CVimni tasdiqlangan ish beruvchilarning nomzodlar katalogida ko‘rsatishga roziman</label><p class="muted">Rozilik ixtiyoriy. Telefon va email ish beruvchilar katalogida yashiriladi. Surat va moslashtirish ehtiyojlarini ulashish alohida sozlanadi.</p><p id="cvSaveStatus" class="muted" role="status" aria-live="polite"></p><details id="cvPreviewDetails" class="compact-details"><summary>CV ko‘rinishini ko‘rish</summary><div id="cvPreview"></div></details><details class="compact-details"><summary>Kasbiy profilni tahrirlash</summary><label>Kasbiy profil<textarea id="cvSummary" rows="3" maxlength="2000"></textarea></label></details></div><details class="panel compact-details"><summary>Yordamchi texnologiyalar</summary><ul>'+r.tools.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>';
   $('#cvSummary').value=r.cv;$('#cvPreview').innerHTML=makeCv(currentCvData,r.cv);
   $('#cvSummary').oninput=()=>{$('#cvPreview').innerHTML=makeCv(currentCvData,$('#cvSummary').value)};
-  $('#cvSave').onclick=ev=>guard(ev.target,async()=>{if(user?.role!=='seeker')throw Error('Saqlash uchun ish izlovchi sifatida kiring');const data={...currentCvData,full_name:user.name,email:user.email};await api('/api/cv','PUT',{cv:$('#cvSummary').value,cv_data:data,cv_photo:cvPhoto});user.cv=$('#cvSummary').value;user.cv_data=data;user.cv_photo=cvPhoto;say('CV kabinetga saqlandi')});
+  $('#cvPublish').checked=!!user?.cv_visible;
+  $('#cvSave').onclick=ev=>guard(ev.target,async()=>{
+    if(user?.role!=='seeker')throw Error('CVni saqlash uchun ish izlovchi sifatida tizimga kiring');
+    const data={...currentCvData,full_name:user.name,email:user.email};
+    await api('/api/cv','PUT',{cv:$('#cvSummary').value,cv_data:data,cv_photo:cvPhoto});
+    user.cv=$('#cvSummary').value;user.cv_data=data;user.cv_photo=cvPhoto;
+    const visibility=await api('/api/candidate-visibility','PUT',{
+      cv_visible:$('#cvPublish').checked,
+      share_needs:!!user.share_needs,share_photo:!!user.share_photo
+    });
+    user.cv_visible=!!visibility.cv_visible;
+    user.share_needs=!!visibility.share_needs;
+    user.share_photo=!!visibility.share_photo;
+    $('#cvSaveStatus').textContent=user.cv_visible
+      ?'CV saqlandi va roziligingiz bilan tasdiqlangan ish beruvchilar nomzodlar katalogiga joylashtirildi.'
+      :'CV shaxsiy kabinetda saqlandi. Nomzodlar katalogida ko‘rinmaydi.';
+    say(user.cv_visible?'CV saqlandi va nomzodlar katalogiga joylashtirildi':'CV shaxsiy kabinetga saqlandi');
+  });
   $('#cvPrint').onclick=printCv;$('#cvRead').onclick=()=>speak($('#cvPreview').innerText);
   say('Natija tayyor. '+r.careers.map(c=>c.title).join(', '));
  })};
