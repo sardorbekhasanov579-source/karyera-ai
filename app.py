@@ -32,7 +32,7 @@ def load_env():
 
 load_env()
 env = os.environ.get
-HOST, PORT = env("HOST", "127.0.0.1"), int(env("PORT", "8000"))
+HOST, PORT = env("HOST", "0.0.0.0"), int(env("PORT", "8000"))
 GEMINI_KEY, GEMINI_MODEL = env("GEMINI_API_KEY", ""), env("GEMINI_MODEL", "gemini-3.8-flash")
 TTS_URL, TTS_API = env("TTS_URL", "http://127.0.0.1:8001").rstrip("/"), env("TTS_API", "navoiy")
 SECURE_COOKIE = env("SECURE_COOKIE", "0") == "1"
