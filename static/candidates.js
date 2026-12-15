@@ -17,3 +17,32 @@ async function loadCandidateDirectory(){
 }
 window.addEventListener('hashchange',()=>{if(location.hash==='#candidates')setTimeout(loadCandidateDirectory,250)});
 if(location.hash==='#candidates')setTimeout(loadCandidateDirectory,500);
+
+/* Add role-specific controls after the existing cabinet renderer updates #cab. */
+async function enhanceCandidateCabinet(){
+ const cab=document.querySelector('#cab');
+ if(!cab||!user||!cab.querySelector('h1'))return;
+ if(user.role==='seeker'&&!cab.querySelector('#candidateConsentPanel')){
+  const panel=document.createElement('section');panel.className='panel';panel.id='candidateConsentPanel';
+  panel.innerHTML='<h2>CV maxfiyligi va ish beruvchilarga ko‘rinishi</h2><p>Rozilik bermaguningizcha CVingiz ish beruvchilar katalogida ko‘rinmaydi. Katalogda telefon va email yashiriladi. Ish beruvchi emailni faqat suhbat taklifini qabul qilganingizdan keyin ko‘radi.</p><form id="candidateConsent"><label class="check"><input type="checkbox" name="cv_visible"> CVimni tasdiqlangan ish beruvchilar katalogida ko‘rsatishga roziman</label><label class="check"><input type="checkbox" name="share_needs"> Moslashtirish ehtiyojlarimni ham ko‘rsatishga roziman (ixtiyoriy)</label><button class="pri">Rozilik sozlamalarini saqlash</button></form><h2>Kelgan suhbat takliflari</h2><div id="candidateInvitations">Yuklanmoqda…</div>';
+  const firstForm=cab.querySelector('#cvForm');if(firstForm)cab.insertBefore(panel,firstForm);else cab.append(panel);
+  panel.querySelector('[name=cv_visible]').checked=!!user.cv_visible;panel.querySelector('[name=share_needs]').checked=!!user.share_needs;
+  panel.querySelector('#candidateConsent').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const b=e.target.querySelector('button');b.disabled=true;try{await api('/api/candidate-visibility','PUT',{cv_visible:fd.has('cv_visible'),share_needs:fd.has('share_needs')});const st=await api('/api/status');user=st.user;panel.querySelector('[name=cv_visible]').checked=!!user.cv_visible;panel.querySelector('[name=share_needs]').checked=!!user.share_needs;toast('Rozilik sozlamalari saqlandi')}catch(err){toast(err.message)}finally{b.disabled=false}};
+  try{const d=await api('/api/cabinet');const box=panel.querySelector('#candidateInvitations');box.innerHTML=(d.invitations||[]).map(i=>'<article class="item"><h3>'+esc(i.employer_org||i.employer_name)+' — '+esc(i.vacancy_title)+'</h3><p>'+esc(i.message||'Suhbat taklifi')+'</p><span class="tag">'+esc(i.status==='pending'?'Javob kutilmoqda':i.status==='accepted'?'Qabul qilindi':'Rad etildi')+'</span>'+(i.status==='pending'?'<div class="row"><button class="pri" data-answer="accepted" data-id="'+i.id+'">Qabul qilish</button><button data-answer="declined" data-id="'+i.id+'">Rad etish</button></div>':'')+'</article>').join('')||'<p>Hozircha taklif yo‘q.</p>';
+   box.addEventListener('click',async e=>{const b=e.target.closest('[data-answer]');if(!b)return;b.disabled=true;try{await api('/api/candidate-invitations/'+b.dataset.id,'PUT',{status:b.dataset.answer});await enhanceCandidateCabinet();toast('Taklifga javob saqlandi')}catch(err){b.disabled=false;toast(err.message)}});
+  }catch(err){box.textContent=err.message}
+ }
+ if(user.role==='employer'&&!cab.querySelector('#employerCandidatePanel')){
+  const panel=document.createElement('section');panel.className='panel';panel.id='employerCandidatePanel';
+  panel.innerHTML='<h2>Smart Employer — nomzodlar katalogi</h2><p>'+(user.verified?'Tashkilotingiz tasdiqlangan.':'Tashkilot akkauntingiz moderator tasdig‘ini kutmoqda. Tasdiqdan keyin CV katalogi va suhbat takliflari ochiladi.')+'</p><a class="btn pri" href="#candidates">Nomzodlarni ko‘rish</a>';
+  cab.insertBefore(panel,cab.firstChild.nextSibling||null);
+ }
+ if(user.role==='admin'&&!cab.querySelector('#employerApprovalPanel')){
+  const panel=document.createElement('section');panel.className='panel';panel.id='employerApprovalPanel';panel.innerHTML='<h2>Ish beruvchilarni tasdiqlash</h2><div>Yuklanmoqda…</div>';cab.insertBefore(panel,cab.firstChild.nextSibling||null);
+  try{const d=await api('/api/cabinet');const box=panel.querySelector('div');box.innerHTML=(d.employers_pending||[]).map(x=>'<article class="item"><h3>'+esc(x.org||x.name)+'</h3><p>'+esc(x.name)+' · '+esc(x.email)+'</p><button class="pri" data-approve-employer="'+x.id+'">Tashkilotni tasdiqlash</button></article>').join('')||'<p>Tasdiqlash uchun yangi tashkilot yo‘q.</p>';
+   box.addEventListener('click',async e=>{const b=e.target.closest('[data-approve-employer]');if(!b)return;b.disabled=true;try{await api('/api/employers/'+b.dataset.approveEmployer+'/verify','POST',{verified:true});await enhanceCandidateCabinet();toast('Tashkilot tasdiqlandi')}catch(err){b.disabled=false;toast(err.message)}});
+  }catch(err){panel.querySelector('div').textContent=err.message}
+ }
+}
+const cabinetObserver=new MutationObserver(()=>{if(location.hash==='#cabinet')enhanceCandidateCabinet()});
+const cabinetNode=document.querySelector('#cab');if(cabinetNode)cabinetObserver.observe(cabinetNode,{childList:true,subtree:true});
