@@ -80,3 +80,16 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 .cv-document h1{font-size:25px;color:#153d68;margin:.2rem 0}.cv-document h2{font-size:14px;color:#17477c;border-bottom:1px solid #cbd5e1;padding-bottom:.25rem;margin:1.2rem 0 .5rem}
 .cv-doc-photo,.cv-thumb{width:105px;height:130px;object-fit:cover;border:1px solid #cbd5e1;border-radius:4px}.cv-document footer{border-top:1px solid #cbd5e1;margin-top:1rem;padding-top:.6rem;font-size:10px}
 @media print{@page{size:A4;margin:16mm}body.printcv *{visibility:hidden!important}body.printcv #cvPreview,body.printcv #cvPreview *{visibility:visible!important}body.printcv #cvPreview{position:absolute;left:0;top:0;width:100%}body.printcv .cv-document{max-width:none;border:0;margin:0;padding:0;font-size:11pt}}
+
+
+.compact-details{border:1px solid var(--line);border-radius:6px;padding:.65rem .8rem;margin:.75rem 0;background:var(--card)}
+.compact-details summary{color:var(--blue);padding:.2rem 0}
+.compact-details[open] summary{margin-bottom:.8rem}
+.compact-details .cv-grid{margin-top:.4rem}
+#career>.pri{width:100%;margin-top:.5rem}
+#career .muted{margin:.4rem 0 0}
+#careerOut>.panel{padding:1rem}
+#careerOut .item{margin:.55rem 0;padding:.8rem}
+#careerOut .row{margin:.4rem 0 .8rem}
+.cv-document{break-inside:avoid}
+@media(max-width:600px){.compact-details{padding:.55rem}.cv-document{padding:1rem}.cv-document header{align-items:flex-start}.cv-doc-photo{width:82px;height:104px}}
