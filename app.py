@@ -375,10 +375,10 @@ def clean_cv_data(raw):
             raise Err(f"{label} tanlovi noto‘g‘ri")
         result[key] = value
     year = result["graduation_year"]
-    if year and (not re.fullmatch(r"(?:19|20|21)\\d{2}", year) or int(year) > 2100):
+    if year and (not re.fullmatch(r"(?:19|20|21)\d{2}", year) or int(year) > 2100):
         raise Err("Bitirgan yilni to‘g‘ri kiriting")
     email = result["email"]
-    if email and not re.match(r"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", email):
+    if email and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         raise Err("Rezyumedagi email noto‘g‘ri")
     portfolio = result["portfolio"]
     if portfolio:
@@ -400,7 +400,7 @@ def clean_cv_photo(value):
         raw = base64.b64decode(match.group(1), validate=True)
     except (ValueError, base64.binascii.Error):
         raise Err("Rasm fayli buzilgan")
-    if len(raw) > 350_000 or not raw.startswith(b"\\xff\\xd8") or not raw.endswith(b"\\xff\\xd9"):
+    if len(raw) > 350_000 or not raw.startswith(b"\xff\xd8") or not raw.endswith(b"\xff\xd9"):
         raise Err("Rasm fayli noto‘g‘ri yoki hajmi katta")
     return value
 
