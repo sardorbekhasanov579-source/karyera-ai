@@ -71,15 +71,20 @@
  <div class="split">
   <form id="career" class="panel">
    <label>Moslashtirish ehtiyoji (ixtiyoriy)<select name="cat"><option value="">Ko‘rsatmaslik</option><option value="v">Ko‘zi ojiz / zaif ko‘ruvchi</option><option value="h">Kar / zaif eshituvchi</option><option value="m">Tayanch-harakat tizimi cheklangan</option></select></label>
-   <label>Tamomlagan yo‘nalishingiz<select name="field" data-opts="fields"></select></label>
-   <label>Ish formati<select name="fmt" data-opts="fmts"></select></label>
-   <label>Shahar yoki tuman<input name="city" maxlength="80"></label>
-   <label>O‘quv muassasasi<input name="edu" maxlength="150"></label>
-   <label>Qiziqish va ko‘nikmalar<textarea name="skills" id="skills" maxlength="1500" placeholder="Masalan: matn terish, Excel, rus tili"></textarea></label>
-   <button type="button" data-mic="skills">Ovoz bilan kiritish</button>
-   <label class="check"><input type="checkbox" name="showCat">Rezyumeda toifamni ko‘rsatish</label>
-   <button class="pri">AI tahlil va rezyume yaratish</button>
-   <p class="muted">Kiritilgan ma’lumot tahlil uchun Google Gemini xizmatiga yuboriladi (server kaliti sozlangan bo‘lsa). Ism va aloqa ma’lumotingiz yuborilmaydi.</p>
+   <div class="cv-grid">
+    <label>To‘liq ism-familiya<input name="full_name" maxlength="100"></label><label>Email<input name="email" type="email" maxlength="150"></label><label>Telefon<input name="phone" type="tel" maxlength="30" placeholder="+998 90 123 45 67"></label><label>Shahar / tuman<input name="city" maxlength="80"></label>
+    <label>Maqsadli lavozim<input name="position" maxlength="120"></label><label>Yo‘nalish<select name="field" data-opts="fields"></select></label><label>Ish formati<select name="fmt" data-opts="fmts"></select></label>
+    <label>Ta’lim darajasi<select name="education_level"><option value="">Tanlang</option><option value="secondary">Umumiy o‘rta ta’lim</option><option value="vocational">Professional / o‘rta maxsus</option><option value="bachelor">Bakalavr</option><option value="master">Magistr</option><option value="phd">PhD / doktorantura</option><option value="other">Boshqa</option></select></label>
+    <label>Diplom holati<select name="diploma_status"><option value="">Tanlang</option><option value="yes">Diplom bor</option><option value="in_progress">Hozir o‘qiyapman</option><option value="no">Diplom yo‘q</option></select></label>
+    <label>Ta’lim muassasasi<input name="edu" maxlength="150"></label><label>Mutaxassislik<input name="specialty" maxlength="120"></label><label>Bitirgan yil<input name="graduation_year" inputmode="numeric" maxlength="4" placeholder="2026"></label>
+    <label>Ish tajribasi<select name="experience_years"><option value="">Tanlang</option><option value="none">Tajriba yo‘q</option><option value="lt1">1 yildan kam</option><option value="1_3">1–3 yil</option><option value="3_5">3–5 yil</option><option value="5_10">5–10 yil</option><option value="10plus">10 yildan ortiq</option></select></label>
+    <label>Lavozim<input name="experience_role" maxlength="120"></label><label>Tashkilot<input name="experience_company" maxlength="120"></label>
+    <label class="full">Tajriba va vazifalar<textarea name="experience_details" rows="3" maxlength="1200"></textarea></label><label class="full">Ko‘nikmalar<textarea name="skills" id="skills" maxlength="1500" placeholder="Excel, Python, muloqot..."></textarea></label>
+    <label>Tillar va darajasi<input name="languages" maxlength="500"></label><label>Sertifikatlar<input name="certificates" maxlength="600"></label><label class="full">Portfolio / LinkedIn<input name="portfolio" type="url" maxlength="250" placeholder="https://..."></label>
+   </div>
+   <div class="panel"><h2>CV uchun surat (ixtiyoriy)</h2><input id="cvPhoto" type="file" accept="image/jpeg,image/png,image/webp"><img id="cvPhotoPreview" class="cv-thumb" alt="Tanlangan surat" hidden><p class="muted">Surat ish beruvchilar katalogida faqat alohida rozilik bilan ko‘rsatiladi.</p></div>
+   <label class="check"><input type="checkbox" name="showCat">Moslashtirish ehtiyojim rezyumeda ko‘rsatilsin</label>
+   <button class="pri">AI tahlil va professional CV yaratish</button><p class="muted">Ism, aloqa va surat AI tahliliga yuborilmaydi. Ma’lumotlar CVda siz kiritgan holatda aks etadi.</p>
   </form>
   <div id="careerOut"><div class="panel"><p>Shaklni to‘ldiring. Natija shu yerda chiqadi.</p></div></div>
  </div>
