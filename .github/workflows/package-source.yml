@@ -8,13 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build project ZIP
-        run: |
-          zip -r TengImkonAI_project.zip . \
-            -x ".git/*" ".venv/*" "venv/*" "node_modules/*" \
-               "__pycache__/*" "*/__pycache__/*" "*.pyc" \
-               ".env" "*/.env" "*.db" "*.sqlite" "*.sqlite3" \
-               "TengImkonAI_project.zip"
+      - name: Build project ZIP from committed source
+        run: git archive --format=zip --prefix=TengImkonAI/ HEAD > TengImkonAI_project.zip
       - name: Upload project ZIP
         uses: actions/upload-artifact@v4
         with:
