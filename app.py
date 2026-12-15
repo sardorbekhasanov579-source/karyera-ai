@@ -631,6 +631,11 @@ def tts(sentence):
         url, body = TTS_URL + "/v1/audio/speech", {"model": env("TTS_MODEL", "navoiy"), "voice": env("TTS_VOICE", "default"), "input": sentence, "response_format": "pcm"}
     else:
         url, body = TTS_URL + "/synthesize", {"text": sentence}
+        if TTS_API == "navoiy":
+            token = env("TTS_API_KEY")
+            if not token:
+                raise Err("Navoiy TTS uchun TTS_API_KEY sozlanmagan", 503)
+            headers["Authorization"] = f"Bearer {token}"
     try:
         req = urllib.request.Request(url, json.dumps(body).encode(), headers)
         with urllib.request.urlopen(req, timeout=120) as r:
