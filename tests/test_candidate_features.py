@@ -59,6 +59,39 @@ class CandidateFeatureTests(unittest.TestCase):
         self.assertEqual(app.match(profile_a, vacancy)[0], app.match(profile_b, vacancy)[0])
         self.assertGreater(app.match(profile_a, vacancy)[0], 0)
 
+    def test_validation_summary_requires_three_to_five_contacts_and_both_cv_variants(self):
+        rows = [
+            {"outcome": "ready", "cv_codes": "A,B", "reason": ""},
+            {"outcome": "ready", "cv_codes": "A", "reason": ""},
+            {"outcome": "declined", "cv_codes": "B", "reason": "skills"},
+        ]
+        result = app.validation_summary(rows)
+        self.assertEqual(result["decision"], "confirmed")
+        self.assertEqual(result["ready"], 2)
+        self.assertTrue(result["criteria_complete"])
+        self.assertEqual(result["reasons"], {"skills": 1})
+
+    def test_validation_summary_does_not_confirm_two_or_more_without_two_invites(self):
+        rows = [
+            {"outcome": "ready", "cv_codes": "A", "reason": ""},
+            {"outcome": "declined", "cv_codes": "B", "reason": "cv"},
+            {"outcome": "followup", "cv_codes": "A,B", "reason": ""},
+        ]
+        result = app.validation_summary(rows)
+        self.assertEqual(result["decision"], "not_confirmed")
+        self.assertFalse(result["confirmed"])
+
+    def test_validation_schema_exists_and_contact_data_is_rejected(self):
+        conn = app.db()
+        try:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertIn("validation_records", tables)
+        finally:
+            conn.close()
+        self.assertTrue(app.has_contact_details("HR-01 person@example.com"))
+        self.assertTrue(app.has_contact_details("telefon +998 90 123 45 67"))
+        self.assertFalse(app.has_contact_details("HR-01"))
+
     def test_employer_accessibility_table_exists(self):
         conn = app.db()
         try:
