@@ -44,6 +44,46 @@ FIELDS = {"it": "Kompyuter va IT", "law": "Huquq", "phil": "Filologiya / Matn te
 FMTS = {"r": "Masofaviy", "o": "Ofisda", "f": "Moslashuvchan grafik"}
 ACCESS = {"ramp": "Zinasiz kirish yoki pandus", "lift": "Lift", "wc": "Moslashtirilgan hojatxona", "reader": "Ekran o‘quvchiga mos dasturlar",
           "sign": "Surdo-tarjimon", "text": "Yozma muloqot", "transport": "Transport yordami"}
+
+# Inklyuziv ish joyi indeksi: 5 yo‘nalish × 4 mezon × 5 ball = 100.
+# Bu o‘zini baholash ko‘rsatkichi; moderator tekshirmaguncha sertifikat hisoblanmaydi.
+INDEX_CRITERIA = {
+    "physical": [
+        ("step_free", "Binoga zinasiz kirish yoki pandus"),
+        ("lift", "Qavatlar orasida lift yoki teng kirish imkoniyati"),
+        ("restroom", "Moslashtirilgan hojatxona"),
+        ("transport", "Transport yoki avtoturargohdan qulay foydalanish"),
+    ],
+    "digital": [
+        ("keyboard", "Sayt va ish tizimlari klaviatura bilan boshqariladi"),
+        ("screen_reader", "Sayt va hujjatlar ekran o‘quvchi bilan ishlaydi"),
+        ("contrast", "Shrift va kontrastni moslashtirish mumkin"),
+        ("accessible_docs", "Hujjatlar tahrirlanadigan, qulay formatda"),
+    ],
+    "communication": [
+        ("written", "Yozma muloqot kanali mavjud"),
+        ("captions", "Video va uchrashuvlarda subtitr yoki matnli izoh"),
+        ("sign_support", "Zarur bo‘lsa surdo-tarjimon xizmati"),
+        ("alternative_channel", "Telefon bilan cheklanmagan aloqa usuli"),
+    ],
+    "recruitment": [
+        ("accessible_vacancies", "Vakansiya e’lonlari sodda va qulay formatda"),
+        ("skill_assessment", "Baholash ko‘nikmaga asoslanadi"),
+        ("flexible_interview", "Suhbatning muqobil formatlari taklif etiladi"),
+        ("accommodation_request", "Moslashtirishni so‘rash tartibi ochiq"),
+    ],
+    "workplace": [
+        ("remote_hybrid", "Masofaviy yoki gibrid ish imkoniyati"),
+        ("flexible_hours", "Moslashuvchan ish vaqti"),
+        ("assistive_tech", "Yordamchi texnologiyalar taqdim etiladi"),
+        ("onboarding", "Moslashtirilgan onboarding yoki mentorlik"),
+    ],
+}
+INDEX_KEYS = {key for group in INDEX_CRITERIA.values() for key, _ in group}
+
+
+def index_score(answers):
+    return 5 * sum(answers.get(key) is True for key in INDEX_KEYS)
 APP_STATUS = ("new", "review", "interview", "accepted", "rejected")
 
 SCHEMA = """
@@ -65,6 +105,11 @@ CREATE TABLE IF NOT EXISTS docs(id INTEGER PRIMARY KEY, url TEXT UNIQUE NOT NULL
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS saved(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  vacancy INTEGER NOT NULL REFERENCES vacancies(id) ON DELETE CASCADE, PRIMARY KEY(user_id,vacancy));
+CREATE TABLE IF NOT EXISTS employer_accessibility(
+ employer INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ answers TEXT NOT NULL DEFAULT '{}', notes TEXT NOT NULL DEFAULT '',
+ score INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0,
+ verified_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS candidate_invites(
  id INTEGER PRIMARY KEY, employer INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  seeker INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -231,35 +276,37 @@ def access_list(d, key):
 
 
 def match(profile, v):
-    """Qoidaga asoslangan moslik bahosi (0–100) va sabablari. Kafolat emas."""
-    score, why = 0, []
-    if profile["cat"] in v["cats"]:
-        score += 35; why.append("toifangiz mos deb belgilangan")
-    else:
-        why.append("toifangiz e’londa belgilanmagan")
+    """Moslik faqat ko‘nikma, ish formati va qulayliklarga qaraydi; toifa ballni pasaytirmaydi."""
+    score, maximum, why = 0, 0, []
+    maximum += 35
     if profile["field"] == v["field"]:
-        score += 25; why.append("yo‘nalish mos")
+        score += 35; why.append("yo‘nalish mos")
     else:
         why.append("yo‘nalish boshqa")
+    maximum += 20
     if profile["fmt"] in v["fmts"]:
-        score += 15; why.append("ish formati mos")
+        score += 20; why.append("ish formati mos")
     else:
         why.append("ish formati mos emas")
-    body = (v["title"] + " " + v["descr"]).casefold()
-    hits = [w for w in set(re.findall(r"\w{3,}", profile.get("skills", "").casefold())) if w[:5] in body]
-    if hits:
-        score += min(15, 5 * len(hits)); why.append("ko‘nikma: " + ", ".join(sorted(hits)[:3]))
+    skills = profile.get("skills", "").strip()
+    if skills:
+        maximum += 25
+        body = (v["title"] + " " + v["descr"]).casefold()
+        hits = [w for w in set(re.findall(r"\w{3,}", skills.casefold())) if w[:5] in body]
+        if hits:
+            score += min(25, 5 * len(hits)); why.append("ko‘nikma: " + ", ".join(sorted(hits)[:4]))
+        else:
+            why.append("ko‘nikmalar e’lon matnida topilmadi")
     needs = profile.get("access", [])
     have = set(v.get("access", "").split(","))
+    maximum += 20
     missing = [ACCESS[k] for k in needs if k not in have]
-    score += 10 if not needs else round(10 * (len(needs) - len(missing)) / len(needs))
+    score += 20 if not needs else round(20 * (len(needs) - len(missing)) / len(needs))
     if missing:
         why.append("ko‘rsatilmagan qulaylik: " + ", ".join(missing))
     elif needs:
-        why.append("kerakli qulayliklar bor")
-    if profile["cat"] not in v["cats"]:
-        score = min(score, 40)
-    return score, why
+        why.append("kerakli qulayliklar ko‘rsatilgan")
+    return round(100 * score / maximum) if maximum else 0, why
 
 
 def load_profile(u):
@@ -323,7 +370,11 @@ TOOLS = {
 
 
 def career(d):
-    cat = choice(d, "cat", CATS, "Toifa")
+    cat = d.get("cat", "")
+    if cat is None:
+        cat = ""
+    if not isinstance(cat, str) or cat not in CATS and cat != "":
+        raise Err("Moslashtirish ehtiyoji noto‘g‘ri")
     field = choice(d, "field", FIELDS, "Yo‘nalish")
     fmt = choice(d, "fmt", FMTS, "Ish formati")
     skills = text(d, "skills", "Ko‘nikmalar", 1500, False)
@@ -338,7 +389,7 @@ def career(d):
         body = (v["title"] + " " + v["descr"]).lower()
         return 5 * (v["field"] == field) + 2 * (fmt in v["fmts"]) + sum(w[:5] in body for w in words)
 
-    suitable = sorted((v for v in rows if cat in v["cats"] and (v["field"] == field or score(v) > 2)), key=score, reverse=True)
+    suitable = sorted((v for v in rows if v["field"] == field or score(v) > 2), key=score, reverse=True)
     prof = {"cat": cat, "field": field, "fmt": fmt, "skills": skills, "access": []}
     matches = [{"id": v["id"], "title": v["title"], "org": v["org"], "salary": v["salary"],
                 "score": match(prof, v)[0], "why": "; ".join(match(prof, v)[1]) + "."} for v in suitable[:3]]
@@ -356,19 +407,22 @@ def career(d):
                         f"{base[0]} yo‘nalishida {FMTS[fmt].lower()} shaklda ishlash.", "", "TA’LIM",
                         f"{edu or '[O‘quv muassasasi]'}, {FIELDS[field]}, [tamomlagan yil]", "", "KO‘NIKMALAR",
                         *["• " + s for s in sk], "", "TAJRIBA VA LOYIHALAR", "• [Amaliyot yoki loyihalaringiz]",
-                        *(["", "QO‘SHIMCHA", "Nogironlik toifasi: " + CATS[cat]] if show else []),
+                        *(["", "QO‘SHIMCHA", "Moslashtirish ehtiyoji: " + CATS[cat]] if show and cat else []),
                         "", "TILLAR", "• O‘zbek tili — [daraja]"])
         return {"careers": [{"title": t, "why": "Yo‘nalishingizga mos. Vazifalarni moslashtirish imkoniyatini ish beruvchi bilan kelishing."} for t in base], "cv": cv}
 
     r = ai(f"""Sen inklyuziv karyera maslahatchisisan. Faqat o'zbek tilida, lotin alifbosida javob ber.
-Nomzod: toifa={CATS[cat]}; yo'nalish={FIELDS[field]}; format={FMTS[fmt]}; shahar={city}; ta'lim={edu}; ko'nikmalar={skills}.
+Nomzod: moslashtirish ehtiyoji={CATS.get(cat, "ko‘rsatilmagan (ixtiyoriy)")}; yo'nalish={FIELDS[field]}; format={FMTS[fmt]}; shahar={city}; ta'lim={edu}; ko'nikmalar={skills}.
 3 ta mos kasb va har biri nega mosligini yoz. Professional rezyume tuz. Yo'q tajriba, yutuq yoki raqam o'ylab topma, noma'lum joylarni [qavs] bilan qoldir.
 Rezyumeda ism o'rniga [Ism Familiya], aloqa o'rniga [Aloqa] yoz. {'' if show else "Rezyumeda nogironlikni tilga olma."}
 Faqat JSON: {{"careers":[{{"title":"","why":""}}],"cv":""}}""",
            lambda r: isinstance(r, dict) and is_text(r.get("cv")) and isinstance(r.get("careers"), list) and r["careers"]
            and all(isinstance(x, dict) and is_text(x.get("title")) and is_text(x.get("why")) for x in r["careers"]),
            fallback)
-    return {"careers": r["careers"][:3], "cv": r["cv"], "source": r["source"], "matches": matches, "tools": TOOLS[cat]}
+    universal_tools = ["NVDA / TalkBack / VoiceOver — ekran o‘quvchi", "Subtitr va nutqni matnga aylantirish vositalari",
+                       "Klaviatura, shrift va kontrast sozlamalari"]
+    return {"careers": r["careers"][:3], "cv": r["cv"], "source": r["source"], "matches": matches,
+            "tools": TOOLS.get(cat, universal_tools)}
 
 
 def employer_advice(d):
@@ -692,7 +746,12 @@ def r_profile(h, c, u, d):
     if d.get("clear") is True:
         value = ""
     else:
-        value = json.dumps({"cat": choice(d, "cat", CATS, "Toifa"), "field": choice(d, "field", FIELDS, "Yo‘nalish"),
+        cat = d.get("cat", "")
+        if cat is None:
+            cat = ""
+        if not isinstance(cat, str) or cat not in CATS and cat != "":
+            raise Err("Moslashtirish ehtiyoji noto‘g‘ri")
+        value = json.dumps({"cat": cat, "field": choice(d, "field", FIELDS, "Yo‘nalish"),
                             "fmt": choice(d, "fmt", FMTS, "Ish formati"), "skills": text(d, "skills", "Ko‘nikmalar", 800, False),
                             "access": access_list(d, "access")}, ensure_ascii=False)
     c.execute("UPDATE users SET profile=? WHERE id=?", (value, u["id"]))
@@ -776,13 +835,18 @@ def r_del_doc(h, c, u, d, did):
 
 @route("GET", "/api/vacancies")
 def r_vacancies(h, c, u, d):
-    sql, args = "SELECT id,title,org,city,salary,field,fmts,cats,descr,access,demo,created FROM vacancies WHERE status='approved'", []
+    sql, args = """SELECT v.id,v.title,v.org,v.city,v.salary,v.field,v.fmts,v.cats,v.descr,v.access,v.demo,v.created,
+        CASE WHEN eu.verified=1 THEN ea.score ELSE NULL END AS accessibility_score,
+        CASE WHEN eu.verified=1 THEN ea.verified ELSE 0 END AS accessibility_verified
+        FROM vacancies v JOIN users eu ON eu.id=v.owner
+        LEFT JOIN employer_accessibility ea ON ea.employer=v.owner
+        WHERE v.status='approved'""", []
     if d.get("field") in FIELDS:
-        sql += " AND field=?"; args.append(d["field"])
+        sql += " AND v.field=?"; args.append(d["field"])
     if d.get("cat") in CATS:
-        sql += " AND instr(cats,?)>0"; args.append(d["cat"])
+        sql += " AND instr(v.cats,?)>0"; args.append(d["cat"])
     if d.get("fmt") in FMTS:
-        sql += " AND instr(fmts,?)>0"; args.append(d["fmt"])
+        sql += " AND instr(v.fmts,?)>0"; args.append(d["fmt"])
     rows = [dict(r) for r in c.execute(sql + " ORDER BY id DESC", args)]
     norm = lambda s: re.sub(r"[‘’ʻʼ'`]", "", s.casefold())
     q = norm(str(d.get("q", ""))[:100].strip())
@@ -805,8 +869,12 @@ def r_vacancies(h, c, u, d):
 
 
 def vacancy_values(u, d):
+    cats = d.get("cats", "")
+    if not isinstance(cats, str) or set(cats) - set(CATS):
+        raise Err("Moslashtirish yo‘nalishlari noto‘g‘ri")
+    cats = "".join(k for k in CATS if k in cats)
     return (text(d, "title", "Lavozim", 120), u["org"], text(d, "city", "Shahar", 80), text(d, "salary", "Maosh", 60),
-            choice(d, "field", FIELDS, "Yo‘nalish"), flags(d, "fmts", FMTS, "Format"), flags(d, "cats", CATS, "Toifalar"),
+            choice(d, "field", FIELDS, "Yo‘nalish"), flags(d, "fmts", FMTS, "Format"), cats,
             text(d, "descr", "Vazifalar", 2000), ",".join(access_list(d, "access")))
 
 
@@ -877,6 +945,13 @@ def r_cabinet(h, c, u, d):
                  JOIN vacancies v ON v.id=i.vacancy JOIN users u ON u.id=i.employer
                  WHERE i.seeker=? ORDER BY i.id DESC LIMIT 100""", u["id"])}
     if u["role"] == "employer":
+        index_row = c.execute("SELECT answers,notes,score,verified,updated FROM employer_accessibility WHERE employer=?", (u["id"],)).fetchone()
+        accessibility = dict(index_row) if index_row else {"answers": "{}", "notes": "", "score": 0, "verified": 0, "updated": 0}
+        try:
+            accessibility["answers"] = json.loads(accessibility["answers"] or "{}")
+        except ValueError:
+            accessibility["answers"] = {}
+        accessibility["verified"] = bool(accessibility["verified"])
         invitations = q("""SELECT i.id,i.status,i.message,i.created,v.title AS vacancy_title,
                  s.id AS seeker_id,s.name AS seeker_name,s.email AS seeker_email
                  FROM candidate_invites i JOIN vacancies v ON v.id=i.vacancy
@@ -886,10 +961,19 @@ def r_cabinet(h, c, u, d):
         return {"vacancies": q("SELECT * FROM vacancies WHERE owner=? ORDER BY id DESC", u["id"]),
                 "applications": q("""SELECT a.id,a.status,a.created,a.note,a.cv,v.title,s.name,s.email FROM applications a
                  JOIN vacancies v ON v.id=a.vacancy JOIN users s ON s.id=a.seeker WHERE v.owner=? ORDER BY a.id DESC""", u["id"]),
-                "invitations": invitations, "verified": bool(u["verified"])}
+                "invitations": invitations, "verified": bool(u["verified"]), "accessibility": accessibility}
+    accessibility_pending = q("""SELECT ea.employer,ea.answers,ea.notes,ea.score,ea.updated,u.name,u.email,u.org
+                                 FROM employer_accessibility ea JOIN users u ON u.id=ea.employer
+                                 WHERE ea.verified=0 ORDER BY ea.updated DESC LIMIT 100""")
+    for item in accessibility_pending:
+        try:
+            item["answers"] = json.loads(item["answers"] or "{}")
+        except ValueError:
+            item["answers"] = {}
     return {"pending": q("""SELECT v.*,o.email FROM vacancies v JOIN users o ON o.id=v.owner WHERE v.status='pending' ORDER BY v.id"""),
             "published": q("SELECT id,title,org,demo FROM vacancies WHERE status='approved' ORDER BY id DESC LIMIT 200"),
-            "employers_pending": q("SELECT id,name,email,org,created FROM users WHERE role='employer' AND verified=0 ORDER BY created DESC LIMIT 100")}
+            "employers_pending": q("SELECT id,name,email,org,created FROM users WHERE role='employer' AND verified=0 ORDER BY created DESC LIMIT 100"),
+            "accessibility_pending": accessibility_pending}
 
 
 @route("DELETE", r"/api/applications/(\d{1,12})", ("seeker",))
@@ -966,6 +1050,34 @@ def r_respond_candidate_invite(h, c, u, d, iid):
     if not changed:
         raise Err("Taklif topilmadi yoki unga avval javob berilgan", 404)
     return {"ok": True, "status": status}
+
+
+@route("PUT", "/api/employer-accessibility", ("employer",))
+def r_save_employer_accessibility(h, c, u, d):
+    raw = d.get("answers", {})
+    if not isinstance(raw, dict) or set(raw) - INDEX_KEYS:
+        raise Err("Indeks mezonlari noto‘g‘ri")
+    answers = {key: raw.get(key) is True for key in INDEX_KEYS}
+    notes = text(d, "notes", "Izoh", 1000, False)
+    score = index_score(answers)
+    now = int(time.time())
+    c.execute("""INSERT INTO employer_accessibility(employer,answers,notes,score,verified,verified_by,updated)
+                 VALUES(?,?,?,?,0,NULL,?)
+                 ON CONFLICT(employer) DO UPDATE SET answers=excluded.answers,notes=excluded.notes,
+                 score=excluded.score,verified=0,verified_by=NULL,updated=excluded.updated""",
+              (u["id"], json.dumps(answers, ensure_ascii=False), notes, score, now))
+    return {"ok": True, "score": score, "verified": False}
+
+
+@route("POST", r"/api/employer-accessibility/(\d{1,12})/verify", ("admin",))
+def r_verify_employer_accessibility(h, c, u, d, eid):
+    verified = d.get("verified") is True
+    changed = c.execute("""UPDATE employer_accessibility SET verified=?,verified_by=?,updated=?
+                           WHERE employer=?""",
+                        (int(verified), u["id"] if verified else None, int(time.time()), eid)).rowcount
+    if not changed:
+        raise Err("Indeks hisoboti topilmadi", 404)
+    return {"ok": True, "verified": verified}
 
 
 @route("POST", r"/api/employers/(\d{1,12})/verify", ("admin",))
