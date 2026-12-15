@@ -73,3 +73,10 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 [hidden]{display:none!important}
 @media(max-width:860px){.split{grid-template-columns:1fr}.nav{position:static}.nav a{flex:1 1 9rem}.hero h1{font-size:1.5rem}}
 @media print{.util,.head,.nav,.foot,#toasts,button,.voice{display:none!important}body.printcv main *{visibility:hidden}body.printcv #cvText,body.printcv #cvText *{visibility:visible}body.printcv #cvText{position:absolute;left:0;top:0;width:100%;color:#000;background:#fff}}
+
+.cv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:0 1rem}.cv-grid .full{grid-column:1/-1}
+.cv-document{max-width:780px;margin:1rem auto;padding:2rem;background:#fff;color:#17243b;border:1px solid #cbd5e1;font:14px/1.55 Arial,sans-serif}
+.cv-document header{display:flex;justify-content:space-between;gap:1rem;align-items:center;border-bottom:3px solid #17477c;padding-bottom:1rem}
+.cv-document h1{font-size:25px;color:#153d68;margin:.2rem 0}.cv-document h2{font-size:14px;color:#17477c;border-bottom:1px solid #cbd5e1;padding-bottom:.25rem;margin:1.2rem 0 .5rem}
+.cv-doc-photo,.cv-thumb{width:105px;height:130px;object-fit:cover;border:1px solid #cbd5e1;border-radius:4px}.cv-document footer{border-top:1px solid #cbd5e1;margin-top:1rem;padding-top:.6rem;font-size:10px}
+@media print{@page{size:A4;margin:16mm}body.printcv *{visibility:hidden!important}body.printcv #cvPreview,body.printcv #cvPreview *{visibility:visible!important}body.printcv #cvPreview{position:absolute;left:0;top:0;width:100%}body.printcv .cv-document{max-width:none;border:0;margin:0;padding:0;font-size:11pt}}
