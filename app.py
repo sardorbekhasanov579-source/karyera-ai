@@ -584,9 +584,6 @@ Faqat JSON: {{"careers":[{{"title":"","why":""}}],"cv":""}}""",
     universal_tools = ["NVDA / TalkBack / VoiceOver — ekran o‘quvchi", "Subtitr va nutqni matnga aylantirish vositalari",
                        "Klaviatura, shrift va kontrast sozlamalari"]
     return {"careers": r["careers"][:3], "cv": r["cv"], "source": r["source"], "matches": matches,
-            "tools": TOOLS.get(cat, universal_tools)}    universal_tools = ["NVDA / TalkBack / VoiceOver — ekran o‘quvchi", "Subtitr va nutqni matnga aylantirish vositalari",
-                       "Klaviatura, shrift va kontrast sozlamalari"]
-    return {"careers": r["careers"][:3], "cv": r["cv"], "source": r["source"], "matches": matches,
             "tools": TOOLS.get(cat, universal_tools)}
 
 
