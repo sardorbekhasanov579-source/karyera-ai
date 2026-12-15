@@ -43,6 +43,30 @@ class CandidateFeatureTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_workplace_index_scores_only_verified_practices(self):
+        answers = {key: False for key in app.INDEX_KEYS}
+        answers["step_free"] = True
+        answers["keyboard"] = True
+        self.assertEqual(app.index_score(answers), 10)
+        self.assertEqual(app.index_score({key: False for key in app.INDEX_KEYS}), 0)
+        self.assertEqual(app.index_score({key: True for key in app.INDEX_KEYS}), 100)
+
+    def test_candidate_match_never_uses_disability_category_as_gate(self):
+        vacancy = {"cats": "", "field": "it", "fmts": "r", "title": "Python developer",
+                   "descr": "Python va ma'lumotlar bilan ishlash", "access": ""}
+        profile_a = {"cat": "v", "field": "it", "fmt": "r", "skills": "Python", "access": []}
+        profile_b = {"cat": "", "field": "it", "fmt": "r", "skills": "Python", "access": []}
+        self.assertEqual(app.match(profile_a, vacancy)[0], app.match(profile_b, vacancy)[0])
+        self.assertGreater(app.match(profile_a, vacancy)[0], 0)
+
+    def test_employer_accessibility_table_exists(self):
+        conn = app.db()
+        try:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertIn("employer_accessibility", tables)
+        finally:
+            conn.close()
+
     def test_numeric_invitation_and_verification_routes_match(self):
         invitation = [r for r in app.ROUTES if r[0] == 'PUT' and 'candidate-invitations' in r[1].pattern]
         verification = [r for r in app.ROUTES if r[0] == 'POST' and '/api/employers/' in r[1].pattern]
